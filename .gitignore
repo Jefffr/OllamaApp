@@ -15,3 +15,9 @@
 local.properties
 *.zip
 .claude/
+# Project docs — keep on disk, not in repo
+CLAUDE.md
+corrections.md
+features.md
+models.md
+plan.md
