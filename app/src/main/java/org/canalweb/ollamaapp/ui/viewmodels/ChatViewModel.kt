@@ -87,6 +87,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val _visionToolCall = MutableStateFlow<VisionToolState?>(null)
     val visionToolCall: StateFlow<VisionToolState?> = _visionToolCall.asStateFlow()
 
+    private val _isGeneratingTitle = MutableStateFlow(false)
+    val isGeneratingTitle: StateFlow<Boolean> = _isGeneratingTitle.asStateFlow()
+
     private val _tokenCount = MutableStateFlow(TokenCount(0, 32_000))
     val tokenCount: StateFlow<TokenCount> = _tokenCount.asStateFlow()
 
@@ -434,7 +437,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         _streamingContent.value = ""
                         _streamingThinking.value = ""
                         if (settingsDataStore.autoTitleEnabled.first()) {
+                            _isGeneratingTitle.value = true
                             generateTitleIfNeeded(apiKey, fullContent)
+                            _isGeneratingTitle.value = false
                         }
                         return@withContext
                     }
@@ -491,6 +496,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 _agentToolCalls.value = emptyList()
                 _visionToolCall.value = null
                 _retryStatus.value = null
+                _isGeneratingTitle.value = false
             }
         }
     }
@@ -606,13 +612,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val chat = chatStorage.getChatById(currentChatId) ?: return
             if (chat.title != ChatEntity.DEFAULT_TITLE) return
 
-            val firstUserMsg = _messages.value.firstOrNull { it.role == "user" }?.content?.take(300) ?: return
-            val firstAiMsg = aiResponse.take(300)
+            val firstUserMsg = _messages.value.firstOrNull { it.role == "user" }?.content ?: return
 
-            val titleModelId = settingsDataStore.researchModelId.first().ifBlank { currentModelId }
+            val maxTokens = 15_000
+            val userTokens = TokenCounter.count(firstUserMsg)
+            val availableForAi = (maxTokens - userTokens).coerceAtLeast(0)
+            val firstAiMsg = if (TokenCounter.count(aiResponse) > availableForAi) {
+                truncateToTokenLimit(aiResponse, availableForAi)
+            } else {
+                aiResponse
+            }
 
             val request = ChatRequest(
-                model = titleModelId,
+                model = "gpt-oss:20b",
                 messages = listOf(
                     ChatMessage(role = "system", content = "Tu es un générateur de titres. Résume une conversation en 5 mots maximum en français. Réponds UNIQUEMENT avec ces 5 mots. N'ajoute AUCUN autre texte, AUCUNE explication, AUCUNE phrase. Juste 5 mots maximum."),
                     ChatMessage(role = "user", content = "Question : $firstUserMsg"),
@@ -641,6 +653,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             Logger.e("ChatViewModel", "Title generation failed: $e")
         }
+    }
+
+    private fun truncateToTokenLimit(text: String, maxTokens: Int): String {
+        val totalTokens = TokenCounter.count(text)
+        if (totalTokens <= maxTokens) return text
+        val ratio = maxTokens.toDouble() / totalTokens
+        val targetChars = (text.length * ratio).toInt().coerceAtLeast(1)
+        return text.take(targetChars)
     }
 
     private suspend fun saveAIMessage(content: String, thinking: String) {

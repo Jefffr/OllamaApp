@@ -19,11 +19,6 @@ import org.junit.Test
 class DestinationsTest {
 
     @Test
-    fun `chatList route is correct`() {
-        assertEquals("chatList", Destinations.ChatList.route)
-    }
-
-    @Test
     fun `settings route is correct`() {
         assertEquals("settings", Destinations.Settings.route)
     }
@@ -34,13 +29,8 @@ class DestinationsTest {
     }
 
     @Test
-    fun `chat createRoute builds correct path`() {
-        assertEquals("chat/42", Destinations.Chat.createRoute(42L))
-    }
-
-    @Test
-    fun `chat createRoute with large id`() {
-        assertEquals("chat/999999999", Destinations.Chat.createRoute(999999999L))
+    fun `modelManagement route is correct`() {
+        assertEquals("modelManagement", Destinations.ModelManagement.route)
     }
 }
 

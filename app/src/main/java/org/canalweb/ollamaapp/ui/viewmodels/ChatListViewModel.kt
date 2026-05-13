@@ -27,6 +27,9 @@ class ChatListViewModel(application: Application) : AndroidViewModel(application
     private val _showDeleteDialog = MutableStateFlow<ChatEntity?>(null)
     val showDeleteDialog: StateFlow<ChatEntity?> = _showDeleteDialog.asStateFlow()
 
+    private val _deletedChatId = MutableStateFlow<Long?>(null)
+    val deletedChatId: StateFlow<Long?> = _deletedChatId.asStateFlow()
+
     private var collectJob: Job? = null
 
     init {
@@ -59,9 +62,15 @@ class ChatListViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _showDeleteDialog.value?.let { chat ->
                 chatStorage.deleteChat(chat)
+                val deletedId = chat.id
                 _showDeleteDialog.value = null
+                _deletedChatId.value = deletedId
             }
         }
+    }
+
+    fun clearDeletedChatId() {
+        _deletedChatId.value = null
     }
 
     override fun onCleared() {

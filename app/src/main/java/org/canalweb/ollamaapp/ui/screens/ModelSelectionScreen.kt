@@ -19,17 +19,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import org.canalweb.ollamaapp.data.ModelDefaults
 import org.canalweb.ollamaapp.data.database.ModelEntity
-import org.canalweb.ollamaapp.navigation.Destinations
 import org.canalweb.ollamaapp.ui.viewmodels.ModelSelectionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModelSelectionScreen(
-    navController: NavController,
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onChatCreated: (chatId: Long) -> Unit = {}
 ) {
     val viewModel: ModelSelectionViewModel = viewModel()
     val models by viewModel.models.collectAsStateWithLifecycle()
@@ -190,9 +188,7 @@ fun ModelSelectionScreen(
                                     contextDialogModel = null
                                     val size = contextSize.toIntOrNull() ?: model.contextSize
                                     viewModel.createChat(model.id, size) { chatId ->
-                                        navController.navigate(Destinations.Chat.createRoute(chatId)) {
-                                            popUpTo(Destinations.ModelSelection.route) { inclusive = true }
-                                        }
+                                        onChatCreated(chatId)
                                     }
                                 }) {
                                     Text("Créer")

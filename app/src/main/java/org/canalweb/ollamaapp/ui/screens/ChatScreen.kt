@@ -1,7 +1,9 @@
 package org.canalweb.ollamaapp.ui.screens
 
+import android.app.Application
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.lifecycle.ViewModelProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import java.io.File
@@ -9,15 +11,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
@@ -30,6 +34,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,9 +67,16 @@ import org.canalweb.ollamaapp.ui.viewmodels.ChatViewModel
 @Composable
 fun ChatScreen(
     chatId: Long,
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onStreamingChanged: (Boolean) -> Unit = {},
+    onTitleChanged: (String) -> Unit = {},
+    onDeleteChat: () -> Unit = {}
 ) {
-    val viewModel: ChatViewModel = viewModel()
+    val application = LocalContext.current.applicationContext as Application
+    val viewModel: ChatViewModel = viewModel(
+        key = "chat_$chatId",
+        factory = ViewModelProvider.AndroidViewModelFactory.getInstance(application)
+    )
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isStreaming by viewModel.isStreaming.collectAsStateWithLifecycle()
@@ -80,6 +92,7 @@ fun ChatScreen(
     val availableThinkingLevels by viewModel.availableThinkingLevels.collectAsStateWithLifecycle()
     val visionToolCall by viewModel.visionToolCall.collectAsStateWithLifecycle()
     val retryStatus by viewModel.retryStatus.collectAsStateWithLifecycle()
+    val isGeneratingTitle by viewModel.isGeneratingTitle.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var messageText by remember { mutableStateOf("") }
@@ -92,6 +105,29 @@ fun ChatScreen(
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    val isAtBottom by remember {
+        derivedStateOf {
+            val items = listState.layoutInfo
+            if (items.totalItemsCount == 0) return@derivedStateOf true
+            items.visibleItemsInfo.lastOrNull()?.let {
+                it.index == items.totalItemsCount - 1
+            } ?: true
+        }
+    }
+
+    var followContent by remember { mutableStateOf(true) }
+
+    // Detect user manually scrolling away from bottom
+    LaunchedEffect(Unit) {
+        snapshotFlow { listState.isScrollInProgress }
+            .collect { isScrolling ->
+                if (!isScrolling && !isAtBottom) {
+                    followContent = false
+                }
+            }
+    }
 
     val filePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -126,6 +162,9 @@ fun ChatScreen(
         viewModel.loadChat(chatId)
     }
 
+    LaunchedEffect(isStreaming) { onStreamingChanged(isStreaming) }
+    LaunchedEffect(chatTitle) { onTitleChanged(chatTitle) }
+
     LaunchedEffect(selectedFileUri) {
         selectedFileName = selectedFileUri?.let { FileUtils.getFileName(context, it) }
     }
@@ -137,11 +176,26 @@ fun ChatScreen(
         }
     }
 
+    // Auto-scroll when following content (skip if user is mid-scroll to avoid jank)
     LaunchedEffect(messages.size, streamingContent) {
-        if (messages.isNotEmpty() || isStreaming) {
-            listState.animateScrollToItem(
-                if (isStreaming) messages.size else messages.size - 1
-            )
+        if (followContent && !listState.isScrollInProgress && (messages.isNotEmpty() || isStreaming)) {
+            val totalItems = listState.layoutInfo.totalItemsCount
+            if (totalItems > 0) {
+                listState.animateScrollToItem(totalItems - 1)
+            }
+        }
+    }
+
+    // Initial scroll to bottom when opening an existing chat
+    var hasDoneInitialScroll by remember { mutableStateOf(false) }
+    LaunchedEffect(messages.size) {
+        if (!hasDoneInitialScroll && messages.isNotEmpty() && !isStreaming) {
+            hasDoneInitialScroll = true
+            kotlinx.coroutines.delay(50)
+            val totalItems = listState.layoutInfo.totalItemsCount
+            if (totalItems > 0) {
+                listState.scrollToItem(totalItems - 1)
+            }
         }
     }
 
@@ -161,7 +215,7 @@ fun ChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        Icon(Icons.Default.Menu, contentDescription = "Menu")
                     }
                 },
                 actions = {
@@ -176,11 +230,14 @@ fun ChatScreen(
             )
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -246,6 +303,28 @@ fun ChatScreen(
                 if (visionToolCall != null) {
                     item(key = "vision_analysis") {
                         VisionAnalysisCard(visionToolCall!!)
+                    }
+                }
+
+                if (isGeneratingTitle) {
+                    item(key = "title_generation") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Génération du titre...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
@@ -408,6 +487,33 @@ fun ChatScreen(
             }
         }
 
+        if (!isAtBottom && messages.isNotEmpty()) {
+            FloatingActionButton(
+                onClick = {
+                    followContent = true
+                    scope.launch {
+                        val totalItems = listState.layoutInfo.totalItemsCount
+                        if (totalItems > 0) {
+                            listState.animateScrollToItem(totalItems - 1)
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 96.dp)
+                    .size(40.dp),
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Icon(
+                    Icons.Filled.KeyboardDoubleArrowDown,
+                    contentDescription = "Aller en bas",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
         if (showDeleteDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
@@ -418,6 +524,7 @@ fun ChatScreen(
                         onClick = {
                             viewModel.deleteChat()
                             showDeleteDialog = false
+                            onDeleteChat()
                             onNavigateBack()
                         }
                     ) {
@@ -480,6 +587,7 @@ fun ChatScreen(
                     }
                 }
             )
+        }
         }
     }
 }
