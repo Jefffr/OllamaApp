@@ -13,6 +13,8 @@ import org.canalweb.ollamaapp.data.api.ChatCompletionChunk
 import org.canalweb.ollamaapp.data.api.OllamaApiProvider
 import org.canalweb.ollamaapp.data.api.OllamaToolApiProvider
 import org.canalweb.ollamaapp.data.api.RetryUtil
+import org.canalweb.ollamaapp.data.api.SseStreamParser
+import org.canalweb.ollamaapp.data.api.ToolCallAccumulator
 import org.canalweb.ollamaapp.data.api.Tool
 import org.canalweb.ollamaapp.data.api.ToolCall
 import org.canalweb.ollamaapp.data.api.ToolFunction
@@ -38,6 +40,7 @@ class ResearchAgent(
     private val modelId: String
 ) {
     private val gson = Gson()
+    private val sseParser = SseStreamParser()
 
     private val _status = MutableStateFlow("")
     val status: StateFlow<String> = _status.asStateFlow()
@@ -146,26 +149,15 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
 
             while (!source.exhausted()) {
                 val line = source.readUtf8Line() ?: break
-                if (line.startsWith("data: ")) {
-                    val json = line.substring(6)
-                    if (json == "[DONE]") break
-
-                    try {
-                        val chunk = gson.fromJson(json, ChatCompletionChunk::class.java)
-                        chunk?.choices?.firstOrNull()?.delta?.let { delta ->
-                            delta.content?.let { contentBuilder.append(it) }
-                            delta.tool_calls?.forEach { tc ->
-                                Logger.d("ResearchAgent", "Tool delta: index=${tc.index}, name=${tc.function?.name}, args=${tc.function?.arguments?.take(80)}")
-                                val acc = toolAccumulators.getOrPut(tc.index) { ToolCallAccumulator() }
-                                tc.id?.let { acc.id = it }
-                                tc.type?.let { acc.type = it }
-                                tc.function?.name?.let { acc.name = it }
-                                tc.function?.arguments?.let { acc.argsBuilder.append(it) }
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Logger.w("ResearchAgent", "Erreur parsing chunk SSE: ${e.message}")
-                    }
+                val delta = sseParser.parseLine(line) ?: continue
+                delta.content?.let { contentBuilder.append(it) }
+                delta.tool_calls?.forEach { tc ->
+                    Logger.d("ResearchAgent", "Tool delta: index=${tc.index}, name=${tc.function?.name}, args=${tc.function?.arguments?.take(80)}")
+                    val acc = toolAccumulators.getOrPut(tc.index) { ToolCallAccumulator() }
+                    tc.id?.let { acc.id = it }
+                    tc.type?.let { acc.type = it }
+                    tc.function?.name?.let { acc.name = it }
+                    tc.function?.arguments?.let { acc.argsBuilder.append(it) }
                 }
             }
 
@@ -382,17 +374,4 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
         val search: ExecutingToolCall,
         val fetches: List<ExecutingToolCall>
     )
-
-    private data class ToolCallAccumulator(
-        var id: String = "",
-        var type: String = "function",
-        var name: String = "",
-        val argsBuilder: StringBuilder = StringBuilder()
-    ) {
-        fun assemble(): ToolCall = ToolCall(
-            id = id,
-            type = type,
-            function = ToolFunction(name = name, arguments = argsBuilder.toString())
-        )
-    }
 }

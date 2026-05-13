@@ -26,6 +26,8 @@ import org.canalweb.ollamaapp.data.api.ChatRequest
 import org.canalweb.ollamaapp.data.api.OllamaApiProvider
 import org.canalweb.ollamaapp.data.api.OllamaToolApiProvider
 import org.canalweb.ollamaapp.data.api.RetryUtil
+import org.canalweb.ollamaapp.data.api.SseStreamParser
+import org.canalweb.ollamaapp.data.api.ToolCallAccumulator
 import org.canalweb.ollamaapp.data.api.ParameterProperty
 import org.canalweb.ollamaapp.data.api.Tool
 import org.canalweb.ollamaapp.data.api.ToolCall
@@ -48,6 +50,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val settingsDataStore = SettingsDataStore(application)
     private val chatStorage = ChatStorage.getInstance(application)
     private val gson = Gson()
+    private val sseParser = SseStreamParser()
 
     private val _messages = MutableStateFlow<List<MessageEntity>>(emptyList())
     val messages: StateFlow<List<MessageEntity>> = _messages.asStateFlow()
@@ -389,32 +392,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
                     while (!source.exhausted()) {
                         val line = source.readUtf8Line() ?: break
-                        if (line.startsWith("data: ")) {
-                            val json = line.substring(6)
-                            if (json == "[DONE]") break
-
-                            try {
-                                val chunk = gson.fromJson(json, ChatCompletionChunk::class.java)
-                                chunk?.choices?.firstOrNull()?.delta?.let { delta ->
-                                    if (delta.reasoning_content != null) {
-                                        thinkingBuilder.append(delta.reasoning_content)
-                                        _streamingThinking.value = thinkingBuilder.toString()
-                                    } else if (delta.content != null || delta.reasoning != null) {
-                                        val text = delta.content ?: delta.reasoning ?: ""
-                                        contentBuilder.append(text)
-                                        _streamingContent.value = contentBuilder.toString()
-                                    }
-                                    delta.tool_calls?.forEach { tc ->
-                                        val acc = toolAccumulators.getOrPut(tc.index) { ToolCallAccumulator() }
-                                        tc.id?.let { acc.id = it }
-                                        tc.type?.let { acc.type = it }
-                                        tc.function?.name?.let { acc.name = it }
-                                        tc.function?.arguments?.let { acc.argsBuilder.append(it) }
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                Logger.w("ChatViewModel", "Erreur parsing chunk SSE: ${e.message}")
-                            }
+                        val delta = sseParser.parseLine(line) ?: continue
+                        if (delta.reasoning_content != null) {
+                            thinkingBuilder.append(delta.reasoning_content)
+                            _streamingThinking.value = thinkingBuilder.toString()
+                        } else if (delta.content != null || delta.reasoning != null) {
+                            val text = delta.content ?: delta.reasoning ?: ""
+                            contentBuilder.append(text)
+                            _streamingContent.value = contentBuilder.toString()
+                        }
+                        delta.tool_calls?.forEach { tc ->
+                            val acc = toolAccumulators.getOrPut(tc.index) { ToolCallAccumulator() }
+                            tc.id?.let { acc.id = it }
+                            tc.type?.let { acc.type = it }
+                            tc.function?.name?.let { acc.name = it }
+                            tc.function?.arguments?.let { acc.argsBuilder.append(it) }
                         }
                     }
 
@@ -699,19 +691,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             sanitized = sanitized.replace(pattern, "[BLOQUÉ]", ignoreCase = true)
         }
         return sanitized.take(4000)
-    }
-
-    private data class ToolCallAccumulator(
-        var id: String = "",
-        var type: String = "function",
-        var name: String = "",
-        val argsBuilder: StringBuilder = StringBuilder()
-    ) {
-        fun assemble(): ToolCall = ToolCall(
-            id = id,
-            type = type,
-            function = ToolFunction(name = name, arguments = argsBuilder.toString())
-        )
     }
 }
 
