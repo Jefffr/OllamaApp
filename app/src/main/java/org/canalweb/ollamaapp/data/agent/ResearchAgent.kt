@@ -125,7 +125,9 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
                 tool_choice = "required"
             )
 
-            val response = RetryUtil.withRetry {
+            val response = RetryUtil.withRetry(
+                onRetry = { state -> _status.value = "Retry ${state.attempt}/${state.maxRetries}, ${state.delayRemainingMs / 1000}s..." }
+            ) {
                 OllamaApiProvider.service.chatStream("Bearer $apiKey", request)
             }
 
@@ -269,7 +271,9 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
                     _status.value = "Recherche web..."
                     val args = gson.fromJson(tc.function.arguments, Map::class.java) as Map<String, Any>
                     val query = args["query"] as? String ?: ""
-                    val result = RetryUtil.withRetry {
+                    val result = RetryUtil.withRetry(
+                        onRetry = { state -> _status.value = "Retry ${state.attempt}/${state.maxRetries}, ${state.delayRemainingMs / 1000}s..." }
+                    ) {
                         OllamaToolApiProvider.service.webSearch(
                             "Bearer $apiKey",
                             WebSearchRequest(query, max_results = 5)
@@ -292,7 +296,9 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
                     if (!org.canalweb.ollamaapp.utils.UrlValidator.isUrlSafe(url)) {
                         return ChatMessage(role = "tool", content = "", tool_name = "web_fetch")
                     }
-                    val result = RetryUtil.withRetry {
+                    val result = RetryUtil.withRetry(
+                        onRetry = { state -> _status.value = "Retry ${state.attempt}/${state.maxRetries}, ${state.delayRemainingMs / 1000}s..." }
+                    ) {
                         OllamaToolApiProvider.service.webFetch(
                             "Bearer $apiKey",
                             WebFetchRequest(url)

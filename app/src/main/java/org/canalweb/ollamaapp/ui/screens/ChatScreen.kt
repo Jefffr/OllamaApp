@@ -79,6 +79,7 @@ fun ChatScreen(
     val thinkingLevel by viewModel.thinkingLevel.collectAsStateWithLifecycle()
     val availableThinkingLevels by viewModel.availableThinkingLevels.collectAsStateWithLifecycle()
     val visionToolCall by viewModel.visionToolCall.collectAsStateWithLifecycle()
+    val retryStatus by viewModel.retryStatus.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var messageText by remember { mutableStateOf("") }
@@ -270,11 +271,21 @@ fun ChatScreen(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (streamingThinking.isNotEmpty()) "L'IA réfléchit..." else "L'IA écrit...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column {
+                                Text(
+                                    text = if (streamingThinking.isNotEmpty()) "L'IA réfléchit..." else "L'IA écrit...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                val rs = retryStatus
+                                if (rs != null) {
+                                    Text(
+                                        text = "Nouvelle tentative ${rs.attempt}/${rs.maxRetries} dans ${rs.delayRemainingMs / 1000}s...",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         }
                     }
                 }

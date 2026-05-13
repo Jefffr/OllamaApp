@@ -19,12 +19,14 @@ import org.canalweb.ollamaapp.data.ThinkingCapabilities
 import org.canalweb.ollamaapp.data.agent.ResearchAgent
 import org.canalweb.ollamaapp.data.agent.ResearchResult
 import org.canalweb.ollamaapp.utils.Logger
+import org.canalweb.ollamaapp.utils.NetworkUtil
 import org.canalweb.ollamaapp.utils.UrlValidator
 import org.canalweb.ollamaapp.data.api.ChatCompletionChunk
 import org.canalweb.ollamaapp.data.api.ChatMessage
 import org.canalweb.ollamaapp.data.api.ChatRequest
 import org.canalweb.ollamaapp.data.api.OllamaApiProvider
 import org.canalweb.ollamaapp.data.api.OllamaToolApiProvider
+import org.canalweb.ollamaapp.data.api.RetryState
 import org.canalweb.ollamaapp.data.api.RetryUtil
 import org.canalweb.ollamaapp.data.api.SseStreamParser
 import org.canalweb.ollamaapp.data.api.ToolCallAccumulator
@@ -78,6 +80,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _agentStatus = MutableStateFlow("")
     val agentStatus: StateFlow<String> = _agentStatus.asStateFlow()
+
+    private val _retryStatus = MutableStateFlow<RetryState?>(null)
+    val retryStatus: StateFlow<RetryState?> = _retryStatus.asStateFlow()
 
     private val _visionToolCall = MutableStateFlow<VisionToolState?>(null)
     val visionToolCall: StateFlow<VisionToolState?> = _visionToolCall.asStateFlow()
@@ -281,6 +286,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     _pendingImageUri = fileUri.toString()
                 }
 
+                if (!NetworkUtil.isOnline(getApplication())) {
+                    _error.value = "Pas de connexion Internet"
+                    return@launch
+                }
+
                 val researchModelId = settingsDataStore.researchModelId.first()
                 streamWithTools(apiKey, apiMessages, tools, researchModelId)
 
@@ -370,7 +380,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         reasoning_effort = _thinkingLevel.value.ifBlank { null }
                     )
 
-                    val response = RetryUtil.withRetry {
+                    val response = RetryUtil.withRetry(
+                        onRetry = { state -> _retryStatus.value = state }
+                    ) {
                         OllamaApiProvider.service.chatStream("Bearer $apiKey", request)
                     }
 
@@ -478,6 +490,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 _streamingThinking.value = ""
                 _agentToolCalls.value = emptyList()
                 _visionToolCall.value = null
+                _retryStatus.value = null
             }
         }
     }
