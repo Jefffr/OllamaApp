@@ -150,8 +150,36 @@ class LatexParserTest {
     }
 
     @Test
-    fun backslashesInText() {
-        val input = "Path is C:\\test\\file.txt"
+    fun inlineMathInsideTableRow() {
+        val input = "| Prix | Qté |\n|---|---|\n| \$x^2\$ | \$y^2\$ |"
+        val segments = LatexParser.parse(input)
+        // Table row should remain intact, not split by inline $ delimiters
+        assertEquals(1, segments.size)
+        assertEquals(input, (segments[0] as ContentSegment.Text).content)
+    }
+
+    @Test
+    fun inlineMathOutsideTableStillParsed() {
+        val input = "Texte normal \$x^2\$ ok"
+        val segments = LatexParser.parse(input)
+        assertEquals(3, segments.size)
+        assertEquals("Texte normal ", (segments[0] as ContentSegment.Text).content)
+        assertEquals("x^2", (segments[1] as ContentSegment.InlineMath).latex)
+        assertEquals(" ok", (segments[2] as ContentSegment.Text).content)
+    }
+
+    @Test
+    fun displayMathInsideTableRowPreserved() {
+        // All math delimiters inside table rows should be left as text
+        val input = "| Col1 |\n|---|---|\n| \$\$x^2\$\$ |"
+        val segments = LatexParser.parse(input)
+        assertEquals(1, segments.size)
+        assertEquals(input, (segments[0] as ContentSegment.Text).content)
+    }
+
+    @Test
+    fun latexTagInsideTableRowPreserved() {
+        val input = "| A | B |\n|---|---|\n| <latex>x^2</latex> | test |"
         val segments = LatexParser.parse(input)
         assertEquals(1, segments.size)
         assertEquals(input, (segments[0] as ContentSegment.Text).content)
