@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface MessageDao {
 
     @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp ASC")
-    fun getMessagesForChat(chatId: Long): List<MessageEntity>
+    suspend fun getMessagesForChat(chatId: Long): List<MessageEntity>
 
     @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp ASC")
     fun getMessagesForChatFlow(chatId: Long): Flow<List<MessageEntity>>
