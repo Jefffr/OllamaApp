@@ -636,13 +636,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val request = ChatRequest(
                 model = currentModelId,
                 messages = listOf(
-                    ChatMessage(role = "system", content = "Tu es un assistant qui résume des conversations de façon factuelle et concise."),
+                    ChatMessage(role = "system", content = "Tu résumes des conversations. Utilise un style homme des cavernes : pas d'articles, verbes à l'infinitif, uniquement les mots essentiels. Sois ultra concis."),
                     ChatMessage(role = "user", content = buildString {
-                        append("Résume cette conversation en français en conservant :\n")
-                        append("- Les décisions prises\n")
-                        append("- Les informations factuelles (noms, chiffres, code)\n")
-                        append("- Les questions encore en suspens\n")
-                        append("Sois concis. Ne réponds pas aux questions, décris seulement ce qui a été dit.\n\n")
+                        append("Résume conversation en français, style caverne :\n")
+                        append("- Décisions prises\n")
+                        append("- Infos factuelles : noms, chiffres, code\n")
+                        append("- Questions en suspens\n")
+                        append("Style télégraphique. Pas répondre questions. Décrire seulement ce qui est dit.\n\n")
                         append(conversationText)
                     })
                 ),
