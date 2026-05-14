@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import java.io.File
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,32 +43,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.mikepenz.markdown.annotator.annotatorSettings
-import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
-import com.mikepenz.markdown.compose.LocalMarkdownColors
-import com.mikepenz.markdown.compose.LocalMarkdownDimens
-import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.compose.elements.MarkdownDivider
-import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.markdownDimens
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.font.FontWeight
-import org.intellij.markdown.ast.findChildOfType
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.ROW
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.TABLE_SEPARATOR
 import org.canalweb.ollamaapp.data.database.MessageEntity
 import org.canalweb.ollamaapp.utils.FileUtils
-import org.canalweb.ollamaapp.utils.LatexParser
-import org.canalweb.ollamaapp.utils.ContentSegment
+import org.canalweb.ollamaapp.utils.HtmlRenderer
 import org.canalweb.ollamaapp.ui.viewmodels.ChatViewModel
-import com.hrm.latex.renderer.Latex
-import com.hrm.latex.renderer.LatexAutoWrap
-import com.hrm.latex.renderer.model.LatexConfig
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +92,7 @@ fun ChatScreen(
     var showAttachmentDialog by remember { mutableStateOf(false) }
     var cameraTempUri by remember { mutableStateOf<Uri?>(null) }
     var selectedFileName by remember { mutableStateOf<String?>(null) }
+    val heightCache = remember(chatId) { mutableMapOf<String, Int>() }
 
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -116,22 +101,19 @@ fun ChatScreen(
 
     val isAtBottom by remember {
         derivedStateOf {
-            val items = listState.layoutInfo
-            if (items.totalItemsCount == 0) return@derivedStateOf true
-            items.visibleItemsInfo.lastOrNull()?.let {
-                it.index == items.totalItemsCount - 1
-            } ?: true
+            if (listState.layoutInfo.totalItemsCount == 0) true
+            else !listState.canScrollForward
         }
     }
 
     var followContent by remember { mutableStateOf(true) }
 
-    // Detect user manually scrolling away from bottom
+    // Recompute followContent whenever scrolling stops: follow only if at the very bottom
     LaunchedEffect(Unit) {
         snapshotFlow { listState.isScrollInProgress }
             .collect { isScrolling ->
-                if (!isScrolling && !isAtBottom) {
-                    followContent = false
+                if (!isScrolling) {
+                    followContent = !listState.canScrollForward
                 }
             }
     }
@@ -189,6 +171,11 @@ fun ChatScreen(
             val totalItems = listState.layoutInfo.totalItemsCount
             if (totalItems > 0) {
                 listState.animateScrollToItem(totalItems - 1)
+                val last = listState.layoutInfo.visibleItemsInfo.find { it.index == totalItems - 1 }
+                if (last != null) {
+                    val extra = last.offset + last.size - listState.layoutInfo.viewportEndOffset
+                    if (extra > 0) listState.animateScrollBy(extra.toFloat())
+                }
             }
         }
     }
@@ -206,6 +193,7 @@ fun ChatScreen(
         }
     }
 
+    CompositionLocalProvider(LocalMessageHeightCache provides heightCache) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -253,7 +241,7 @@ fun ChatScreen(
                     .padding(horizontal = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(messages) { message ->
+                items(messages, key = { it.id }) { message ->
                     MessageBubble(message = message)
                 }
 
@@ -524,12 +512,17 @@ fun ChatScreen(
                         val totalItems = listState.layoutInfo.totalItemsCount
                         if (totalItems > 0) {
                             listState.animateScrollToItem(totalItems - 1)
+                            val last = listState.layoutInfo.visibleItemsInfo.find { it.index == totalItems - 1 }
+                            if (last != null) {
+                                val extra = last.offset + last.size - listState.layoutInfo.viewportEndOffset
+                                if (extra > 0) listState.animateScrollBy(extra.toFloat())
+                            }
                         }
                     }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 96.dp)
+                    .padding(end = 16.dp, bottom = 160.dp)
                     .size(40.dp),
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -619,96 +612,8 @@ fun ChatScreen(
         }
         }
     }
-}
-
-@Composable
-fun markdownTableComponents() = markdownComponents(
-    table = { model ->
-        val tableCornerSize = LocalMarkdownDimens.current.tableCornerSize
-        val backgroundCodeColor = LocalMarkdownColors.current.tableBackground
-        val annotatorSettings = annotatorSettings()
-        val colors = LocalMarkdownColors.current
-
-        val rows = remember(model.node) {
-            model.node.children.filter { it.type == HEADER || it.type == ROW }
-        }
-        val allCells = remember(model.node) {
-            rows.map { row -> row.children.filter { it.type == CELL } }
-        }
-        val columnCount = remember(model.node) {
-            allCells.maxOfOrNull { it.size } ?: 0
-        }
-        if (columnCount == 0) return@markdownComponents
-
-        // Pre-compute annotated strings
-        val cellTexts = remember(model.content, model.node) {
-            allCells.mapIndexed { rowIdx, cells ->
-                cells.map { cell ->
-                    if (rows[rowIdx].type == HEADER) {
-                        model.content.buildMarkdownAnnotatedString(
-                            textNode = cell,
-                            style = model.typography.text.copy(fontWeight = FontWeight.Bold),
-                            annotatorSettings = annotatorSettings,
-                        )
-                    } else {
-                        model.content.buildMarkdownAnnotatedString(
-                            textNode = cell,
-                            style = model.typography.text,
-                            annotatorSettings = annotatorSettings,
-                        )
-                    }
-                }
-            }
-        }
-
-        // Measure all cells to compute column widths
-        val columnWidths = remember(cellTexts) {
-            val maxWidths = IntArray(columnCount)
-            cellTexts.forEach { row ->
-                row.forEachIndexed { colIdx, text ->
-                    val pixelWidth = text.text.length.coerceAtMost(80) * 10 + 16
-                    maxWidths[colIdx] = maxOf(maxWidths[colIdx], pixelWidth)
-                }
-            }
-            maxWidths.map { px -> (px / 2.75f).dp.coerceIn(40.dp, 280.dp) }
-        }
-        val totalTableWidth = columnWidths.fold(0f) { acc, dp -> acc + dp.value }
-
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(backgroundCodeColor, RoundedCornerShape(tableCornerSize))
-        ) {
-            val scrollState = rememberScrollState()
-            val needsScroll = totalTableWidth > maxWidth.value
-            Column(
-                modifier = if (needsScroll) {
-                    Modifier.horizontalScroll(scrollState)
-                } else Modifier.fillMaxWidth()
-            ) {
-                allCells.forEachIndexed { rowIdx, cells ->
-                    val isHeader = rows[rowIdx].type == HEADER
-                    val textStyle = if (isHeader) {
-                        model.typography.text.copy(fontWeight = FontWeight.Bold)
-                    } else model.typography.text
-                    Row {
-                        cells.forEachIndexed { colIdx, cell ->
-                            MarkdownBasicText(
-                                text = cellTexts[rowIdx][colIdx],
-                                style = textStyle,
-                                color = colors.tableText,
-                                modifier = Modifier.padding(8.dp)
-                                    .then(if (colIdx < cells.size - 1) Modifier.width(columnWidths[colIdx]) else Modifier)
-                                    .widthIn(max = columnWidths.getOrElse(colIdx) { 200.dp }),
-                            )
-                        }
-                    }
-                    MarkdownDivider()
-                }
-            }
-        }
     }
-)
+}
 
 @Composable
 fun smallerHeadingsTypography(): MarkdownTypography {
@@ -737,48 +642,18 @@ fun smallerHeadingsTypography(): MarkdownTypography {
 }
 
 @Composable
-fun RichContent(content: String) {
-    val segments = remember(content) { LatexParser.parse(content) }
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val typography = smallerHeadingsTypography()
-    val components = markdownTableComponents()
-
-    segments.forEach { segment ->
-        when (segment) {
-            is ContentSegment.Text -> {
-                Markdown(segment.content, typography = typography, components = components)
-            }
-            is ContentSegment.DisplayMath -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LatexAutoWrap(
-                        latex = segment.latex,
-                        config = LatexConfig(
-                            color = onSurface,
-                            darkColor = onSurface,
-                            fontSize = 18.sp
-                        )
-                    )
-                }
-            }
-            is ContentSegment.InlineMath -> {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Latex(
-                        latex = segment.latex,
-                        config = LatexConfig(
-                            color = onSurface,
-                            darkColor = onSurface,
-                            fontSize = 16.sp
-                        ),
-                        modifier = Modifier.wrapContentWidth()
-                    )
-                }
-            }
-        }
+fun RichContent(content: String, cacheKey: String? = null) {
+    val hasLatex = remember(content) { HtmlRenderer.containsLatex(content) }
+    if (hasLatex) {
+        val isDarkTheme = isSystemInDarkTheme()
+        MessageWebView(
+            markdownContent = content,
+            isDarkTheme = isDarkTheme,
+            cacheKey = cacheKey,
+        )
+    } else {
+        val typography = smallerHeadingsTypography()
+        Markdown(content, typography = typography)
     }
 }
 
@@ -818,11 +693,13 @@ fun StreamingBubble(content: String, thinking: String) {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
-                CompositionLocalProvider(
-                    LocalMarkdownDimens provides markdownDimens(tableCellWidth = 200.dp, tableMaxWidth = 800.dp)
-                ) {
-                    RichContent(content)
-                }
+                // Always use WebView for streaming to avoid mid-stream switch
+                // when LaTeX delimiters appear partway through
+                val isDarkTheme = isSystemInDarkTheme()
+                MessageWebView(
+                    markdownContent = content,
+                    isDarkTheme = isDarkTheme,
+                )
             }
         }
     }
@@ -888,10 +765,11 @@ fun MessageBubble(message: MessageEntity) {
                     }
 
                     if (message.content.isNotBlank()) {
-                        CompositionLocalProvider(
-                            LocalMarkdownDimens provides markdownDimens(tableCellWidth = 200.dp, tableMaxWidth = 800.dp)
-                        ) {
-                            RichContent(message.content)
+                        if (isUser) {
+                            val typography = smallerHeadingsTypography()
+                            Markdown(message.content, typography = typography)
+                        } else {
+                            RichContent(message.content, cacheKey = "msg_${message.id}")
                         }
                     }
 

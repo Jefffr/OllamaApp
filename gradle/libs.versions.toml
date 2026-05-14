@@ -18,6 +18,7 @@ coil = "2.7.0"
 markdown = "0.31.0"
 ksp = "2.2.10-2.0.2"
 jtokkit = "1.1.0"
+commonmark = "0.22.0"
 security-crypto = "1.1.0-alpha06"
 pdfbox-android = "2.0.27.0"
 
@@ -64,6 +65,10 @@ markdown-compose-m3 = { group = "com.mikepenz", name = "multiplatform-markdown-r
 
 # JTokkit
 jtokkit = { group = "com.knuddels", name = "jtokkit", version.ref = "jtokkit" }
+
+# CommonMark
+commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
+commonmark-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }
 
 # PDF text extraction
 security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "security-crypto" }

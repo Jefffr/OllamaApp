@@ -85,6 +85,10 @@ dependencies {
     // JTokkit - Token counting
     implementation(libs.jtokkit)
 
+    // CommonMark - Markdown to HTML
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.tables)
+
     // Security - EncryptedSharedPreferences
     implementation(libs.security.crypto)
 
