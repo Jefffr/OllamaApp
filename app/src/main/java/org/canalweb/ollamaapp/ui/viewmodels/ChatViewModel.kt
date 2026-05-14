@@ -90,6 +90,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val _isGeneratingTitle = MutableStateFlow(false)
     val isGeneratingTitle: StateFlow<Boolean> = _isGeneratingTitle.asStateFlow()
 
+    private val _isCompacting = MutableStateFlow(false)
+    val isCompacting: StateFlow<Boolean> = _isCompacting.asStateFlow()
+
     private val _tokenCount = MutableStateFlow(TokenCount(0, 32_000))
     val tokenCount: StateFlow<TokenCount> = _tokenCount.asStateFlow()
 
@@ -629,6 +632,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val maxSummaryTokens = (contextSize * 0.1).toInt()
 
         try {
+            _isCompacting.value = true
             val request = ChatRequest(
                 model = currentModelId,
                 messages = listOf(
@@ -676,6 +680,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
         } catch (e: Exception) {
             Logger.e("ChatViewModel", "Compaction failed: $e")
+        } finally {
+            _isCompacting.value = false
         }
     }
 

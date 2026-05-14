@@ -99,6 +99,7 @@ fun ChatScreen(
     val visionToolCall by viewModel.visionToolCall.collectAsStateWithLifecycle()
     val retryStatus by viewModel.retryStatus.collectAsStateWithLifecycle()
     val isGeneratingTitle by viewModel.isGeneratingTitle.collectAsStateWithLifecycle()
+    val isCompacting by viewModel.isCompacting.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var messageText by remember { mutableStateOf("") }
@@ -309,6 +310,28 @@ fun ChatScreen(
                 if (visionToolCall != null) {
                     item(key = "vision_analysis") {
                         VisionAnalysisCard(visionToolCall!!)
+                    }
+                }
+
+                if (isCompacting) {
+                    item(key = "compaction") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Compactage en cours...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
