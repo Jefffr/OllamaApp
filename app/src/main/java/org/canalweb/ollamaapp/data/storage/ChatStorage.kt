@@ -57,4 +57,7 @@ class ChatStorage(context: Context) {
 
     suspend fun deleteMessagesForChat(chatId: Long) =
         messageDao.deleteMessagesForChat(chatId)
+
+    suspend fun updateMessage(message: MessageEntity) =
+        messageDao.updateMessage(message)
 }

@@ -30,5 +30,6 @@ data class MessageEntity(
     val fileName: String? = null,
     val toolCalls: String? = null,
     val toolResults: String? = null,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val compacted: Boolean = false
 )

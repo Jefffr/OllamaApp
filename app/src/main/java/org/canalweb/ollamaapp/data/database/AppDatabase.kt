@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [ChatEntity::class, MessageEntity::class, ModelEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -61,9 +61,14 @@ abstract class AppDatabase : RoomDatabase() {
          * }
          */
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN compacted INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf<Migration>(
-            // Ajouter les nouvelles migrations ici, exemple :
-            // MIGRATION_6_7,
+            MIGRATION_6_7,
         )
     }
 }

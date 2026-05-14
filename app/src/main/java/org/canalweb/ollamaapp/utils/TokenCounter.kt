@@ -17,6 +17,7 @@ object TokenCounter {
     fun countMessages(messages: List<MessageEntity>): Int {
         var total = 0
         for (msg in messages) {
+            if (msg.compacted) continue
             total += count(msg.content)
             msg.thinking?.let { total += count(it) }
         }

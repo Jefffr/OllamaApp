@@ -246,6 +246,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 chatStorage.insertMessage(userMessage)
 
+                // Recharger les messages et compacter si nécessaire
+                _messages.value = chatStorage.getMessagesForChat(currentChatId)
+                maybeCompact(apiKey)
+
                 val webSearchOn = settingsDataStore.webSearchEnabled.first()
                 val webFetchOn = settingsDataStore.webFetchEnabled.first()
                 val modelHasVision = ModelDefaults.supportsVision(currentModelId)
@@ -327,7 +331,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             messages.add(ChatMessage(role = "system", content = sanitizeSystemPrompt(replacePlaceholders(systemPrompt))))
         }
 
-        _messages.value.forEach { msg ->
+        _messages.value.filter { !it.compacted }.forEach { msg ->
             messages.add(ChatMessage(role = msg.role, content = msg.content))
         }
 
@@ -604,6 +608,74 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             Logger.w("ChatViewModel", "Erreur parsing arguments: ${e.message}")
             ""
+        }
+    }
+
+    private suspend fun maybeCompact(apiKey: String) {
+        val contextSize = _chatContextSize.value
+        val currentTokens = TokenCounter.countMessages(_messages.value)
+        val threshold = (contextSize * 0.8).toInt()
+
+        if (currentTokens <= threshold) return
+
+        val msgs = _messages.value
+        val nonCompacted = msgs.filter { !it.compacted }
+        if (nonCompacted.size <= 4) return
+
+        val recentMessages = nonCompacted.takeLast(2)
+        val oldMessages = nonCompacted.dropLast(2)
+        val conversationText = oldMessages.joinToString("\n\n") { "[${it.role}] ${it.content}" }
+
+        val maxSummaryTokens = (contextSize * 0.1).toInt()
+
+        try {
+            val request = ChatRequest(
+                model = currentModelId,
+                messages = listOf(
+                    ChatMessage(role = "system", content = "Tu es un assistant qui résume des conversations de façon factuelle et concise."),
+                    ChatMessage(role = "user", content = buildString {
+                        append("Résume cette conversation en français en conservant :\n")
+                        append("- Les décisions prises\n")
+                        append("- Les informations factuelles (noms, chiffres, code)\n")
+                        append("- Les questions encore en suspens\n")
+                        append("Sois concis. Ne réponds pas aux questions, décris seulement ce qui a été dit.\n\n")
+                        append(conversationText)
+                    })
+                ),
+                stream = false,
+                tools = null
+            )
+
+            val response = RetryUtil.withRetry {
+                OllamaApiProvider.service.chatComplete("Bearer $apiKey", request)
+            }
+
+            if (response.isSuccessful && response.body() != null) {
+                val message = response.body()?.choices?.firstOrNull()?.message
+                val summaryContent = (message?.content as? String)?.ifBlank { null }
+                    ?: message?.reasoning?.ifBlank { null }
+                    ?: return
+
+                val summary = truncateToTokenLimit(summaryContent, maxSummaryTokens)
+
+                for (msg in oldMessages) {
+                    chatStorage.updateMessage(msg.copy(compacted = true))
+                }
+
+                val summaryTimestamp = recentMessages.first().timestamp - 1
+                val summaryMessage = MessageEntity(
+                    chatId = currentChatId,
+                    role = "system",
+                    content = "[Résumé de la conversation précédente]\n$summary",
+                    compacted = false,
+                    timestamp = summaryTimestamp
+                )
+                chatStorage.insertMessage(summaryMessage)
+
+                _messages.value = chatStorage.getMessagesForChat(currentChatId)
+            }
+        } catch (e: Exception) {
+            Logger.e("ChatViewModel", "Compaction failed: $e")
         }
     }
 
