@@ -61,7 +61,13 @@ import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes.TABLE_SEPARATOR
 import org.canalweb.ollamaapp.data.database.MessageEntity
 import org.canalweb.ollamaapp.utils.FileUtils
+import org.canalweb.ollamaapp.utils.LatexParser
+import org.canalweb.ollamaapp.utils.ContentSegment
 import org.canalweb.ollamaapp.ui.viewmodels.ChatViewModel
+import com.hrm.latex.renderer.Latex
+import com.hrm.latex.renderer.LatexAutoWrap
+import com.hrm.latex.renderer.model.LatexConfig
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -708,6 +714,52 @@ fun smallerHeadingsTypography(): MarkdownTypography {
 }
 
 @Composable
+fun RichContent(content: String) {
+    val segments = remember(content) { LatexParser.parse(content) }
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val typography = smallerHeadingsTypography()
+    val components = markdownTableComponents()
+
+    segments.forEach { segment ->
+        when (segment) {
+            is ContentSegment.Text -> {
+                Markdown(segment.content, typography = typography, components = components)
+            }
+            is ContentSegment.DisplayMath -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LatexAutoWrap(
+                        latex = segment.latex,
+                        config = LatexConfig(
+                            color = onSurface,
+                            darkColor = onSurface,
+                            fontSize = 18.sp
+                        )
+                    )
+                }
+            }
+            is ContentSegment.InlineMath -> {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Latex(
+                        latex = segment.latex,
+                        config = LatexConfig(
+                            color = onSurface,
+                            darkColor = onSurface,
+                            fontSize = 16.sp
+                        ),
+                        modifier = Modifier.wrapContentWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun StreamingBubble(content: String, thinking: String) {
     Column(
         modifier = Modifier
@@ -746,7 +798,7 @@ fun StreamingBubble(content: String, thinking: String) {
                 CompositionLocalProvider(
                     LocalMarkdownDimens provides markdownDimens(tableCellWidth = 200.dp, tableMaxWidth = 800.dp)
                 ) {
-                    Markdown(content, typography = smallerHeadingsTypography(), components = markdownTableComponents())
+                    RichContent(content)
                 }
             }
         }
@@ -816,7 +868,7 @@ fun MessageBubble(message: MessageEntity) {
                         CompositionLocalProvider(
                             LocalMarkdownDimens provides markdownDimens(tableCellWidth = 200.dp, tableMaxWidth = 800.dp)
                         ) {
-                            Markdown(message.content, typography = smallerHeadingsTypography(), components = markdownTableComponents())
+                            RichContent(message.content)
                         }
                     }
 

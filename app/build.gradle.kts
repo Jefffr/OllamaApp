@@ -91,6 +91,9 @@ dependencies {
     // PDF text extraction
     implementation(libs.pdfbox.android)
 
+    // LaTeX math rendering
+    implementation("io.github.huarangmeng:latex-renderer:1.3.4-kt2.1.0")
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
