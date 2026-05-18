@@ -16,9 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.canalweb.ollamaapp.R
 import org.canalweb.ollamaapp.data.ThinkingCapabilities
 import org.canalweb.ollamaapp.ui.viewmodels.ModelManagementViewModel
 
@@ -43,10 +45,10 @@ fun ModelManagementScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Gestion des modèles") },
+                title = { Text(stringResource(R.string.manage_models)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -57,7 +59,7 @@ fun ModelManagementScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Default.Refresh, contentDescription = "Actualiser")
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                         }
                     }
                 }
@@ -81,16 +83,17 @@ fun ModelManagementScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Modèle agent de recherche",
+                            text = stringResource(R.string.research_agent_model),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Modèle utilisé pour les recherches web.",
+                            text = stringResource(R.string.research_agent_model_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        val selectedLabel = if (researchModelId.isBlank()) "Même modèle que la conversation" else researchModelId
+                        val sameAsConversation = stringResource(R.string.same_as_conversation)
+                        val selectedLabel = if (researchModelId.isBlank()) sameAsConversation else researchModelId
 
                         ExposedDropdownMenuBox(
                             expanded = researchDropdownExpanded,
@@ -116,11 +119,11 @@ fun ModelManagementScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    placeholder = { Text("Filtrer...") },
+                                    placeholder = { Text(stringResource(R.string.filter_hint)) },
                                     singleLine = true
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Même modèle que la conversation") },
+                                    text = { Text(stringResource(R.string.same_as_conversation)) },
                                     onClick = {
                                         viewModel.updateResearchModelId("")
                                         researchDropdownExpanded = false
@@ -153,11 +156,11 @@ fun ModelManagementScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Fallback modèle de vision",
+                            text = stringResource(R.string.vision_fallback_model),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Utilisé quand le modèle principal ne supporte pas les images. L'image est envoyée à ce modèle pour analyse.",
+                            text = stringResource(R.string.vision_fallback_model_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -188,7 +191,7 @@ fun ModelManagementScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    placeholder = { Text("Filtrer...") },
+                                    placeholder = { Text(stringResource(R.string.filter_hint)) },
                                     singleLine = true
                                 )
                                 filteredVisionModels.forEach { model ->
@@ -210,7 +213,7 @@ fun ModelManagementScreen(
             // Section header
             item {
                 Text(
-                    text = "Modèles disponibles",
+                    text = stringResource(R.string.available_models),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
@@ -237,7 +240,7 @@ fun ModelManagementScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         Icons.Default.Star,
-                                        contentDescription = "Agent de recherche",
+                                        contentDescription = stringResource(R.string.research_agent_cd),
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
@@ -246,7 +249,7 @@ fun ModelManagementScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         Icons.Default.Star,
-                                        contentDescription = "Modèle de vision",
+                                        contentDescription = stringResource(R.string.vision_model_cd),
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.tertiary
                                     )
@@ -256,11 +259,11 @@ fun ModelManagementScreen(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             val contextPresets = listOf(
-                                32_000 to "32K",
-                                128_000 to "128K",
-                                200_000 to "200K",
-                                256_000 to "256K",
-                                1_000_000 to "1M"
+                                32_000 to stringResource(R.string.context_size_k, 32),
+                                128_000 to stringResource(R.string.context_size_k, 128),
+                                200_000 to stringResource(R.string.context_size_k, 200),
+                                256_000 to stringResource(R.string.context_size_k, 256),
+                                1_000_000 to stringResource(R.string.context_size_m, 1)
                             )
 
                             val thinkingLevels = ThinkingCapabilities.getLevels(model.id)
@@ -288,7 +291,7 @@ fun ModelManagementScreen(
                                                 }
                                             }
                                         },
-                                        label = { Text("Contexte") },
+                                        label = { Text(stringResource(R.string.context)) },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(
                                             keyboardType = KeyboardType.Number,
@@ -329,7 +332,7 @@ fun ModelManagementScreen(
                                         onValueChange = {},
                                         readOnly = true,
                                         singleLine = true,
-                                        label = { Text("Thinking") },
+                                        label = { Text(stringResource(R.string.thinking_label)) },
                                         leadingIcon = {
                                             Icon(
                                                 Icons.Default.Psychology,

@@ -19,6 +19,6 @@ data class ChatEntity(
     val thinkingLevel: String = ""
 ) {
     companion object {
-        const val DEFAULT_TITLE = "Nouvelle conversation"
+        const val DEFAULT_TITLE = "New conversation"
     }
 }

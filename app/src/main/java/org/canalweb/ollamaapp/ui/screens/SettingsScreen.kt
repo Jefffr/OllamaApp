@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -21,9 +22,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.canalweb.ollamaapp.R
+import org.canalweb.ollamaapp.utils.AppLanguage
 import org.canalweb.ollamaapp.ui.viewmodels.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,12 +47,15 @@ fun SettingsScreen(
     val webFetchEnabled by viewModel.webFetchEnabled.collectAsStateWithLifecycle()
     val autoTitleEnabled by viewModel.autoTitleEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val activity = context as? Activity
 
     LaunchedEffect(testResult) {
         testResult?.let { result ->
             if (result.isSuccess) {
-                snackbarHostState.showSnackbar("Connexion réussie!")
+                snackbarHostState.showSnackbar(context.getString(R.string.connection_success))
             } else {
                 snackbarHostState.showSnackbar("${result.exceptionOrNull()?.message}")
             }
@@ -57,10 +66,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Paramètres") },
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -85,7 +94,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Clé API",
+                            text = stringResource(R.string.api_key),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -95,8 +104,8 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = apiKey,
                         onValueChange = { viewModel.updateApiKey(it) },
-                        label = { Text("Clé API Ollama") },
-                        placeholder = { Text("sk-...") },
+                        label = { Text(stringResource(R.string.api_key_ollama)) },
+                        placeholder = { Text(stringResource(R.string.api_key_placeholder)) },
                         singleLine = true,
                         visualTransformation = if (isVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
@@ -107,7 +116,7 @@ fun SettingsScreen(
                             IconButton(onClick = { isVisible = !isVisible }) {
                                 Icon(
                                     imageVector = if (isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (isVisible) "Masquer" else "Afficher"
+                                    contentDescription = if (isVisible) stringResource(R.string.hide) else stringResource(R.string.show)
                                 )
                             }
                         },
@@ -125,7 +134,7 @@ fun SettingsScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Tester la connexion")
+                            Text(stringResource(R.string.test_connection))
                         }
                     }
                 }
@@ -142,11 +151,11 @@ fun SettingsScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Afficher le thinking",
+                            text = stringResource(R.string.show_thinking),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Afficher le contenu de réflexion des modèles",
+                            text = stringResource(R.string.show_thinking_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -170,7 +179,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.PhoneAndroid, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Thème",
+                            text = stringResource(R.string.theme),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -178,9 +187,9 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val themeOptions = listOf(
-                        "system" to "Système",
-                        "light" to "Clair",
-                        "dark" to "Sombre"
+                        "system" to stringResource(R.string.theme_system),
+                        "light" to stringResource(R.string.theme_light),
+                        "dark" to stringResource(R.string.theme_dark)
                     )
 
                     Column(modifier = Modifier.selectableGroup()) {
@@ -210,12 +219,69 @@ fun SettingsScreen(
                 }
             }
 
+            // Section Langue
+            Card {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.language),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    val languageOptions = listOf(
+                        "system" to stringResource(R.string.theme_system),
+                        "en" to AppLanguage.displayName("en"),
+                        "fr" to AppLanguage.displayName("fr"),
+                        "es" to AppLanguage.displayName("es"),
+                        "de" to AppLanguage.displayName("de")
+                    )
+
+                    Column(modifier = Modifier.selectableGroup()) {
+                        languageOptions.forEach { (value, label) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = appLanguage == value,
+                                        onClick = {
+                                            viewModel.updateAppLanguage(value)
+                                            activity?.recreate()
+                                        }
+                                    )
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = appLanguage == value,
+                                    onClick = null
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Bouton Gestion des modèles
             Button(
                 onClick = onNavigateToModelManagement,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Gestion des modèles")
+                Text(stringResource(R.string.model_management))
             }
 
             // Section Recherche web
@@ -227,11 +293,11 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Recherche web",
+                        text = stringResource(R.string.web_search_section),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "L'IA utilisera un agent de recherche pour trouver des informations sur internet avant de répondre.",
+                        text = stringResource(R.string.web_search_section_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -240,7 +306,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Activer la recherche web")
+                        Text(stringResource(R.string.enable_web_search))
                         Switch(
                             checked = webSearchEnabled,
                             onCheckedChange = { viewModel.updateWebSearchEnabled(it) }
@@ -251,7 +317,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Activer le web fetch")
+                        Text(stringResource(R.string.enable_web_fetch))
                         Switch(
                             checked = webFetchEnabled,
                             onCheckedChange = { viewModel.updateWebFetchEnabled(it) }
@@ -269,11 +335,11 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Génération des titres",
+                        text = stringResource(R.string.title_generation),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Génère automatiquement un titre pour chaque nouvelle conversation après le premier échange.",
+                        text = stringResource(R.string.title_generation_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -282,7 +348,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Activer la génération automatique")
+                        Text(stringResource(R.string.enable_auto_title))
                         Switch(
                             checked = autoTitleEnabled,
                             onCheckedChange = { viewModel.updateAutoTitle(it) }
@@ -302,12 +368,12 @@ fun SettingsScreen(
                         Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Informations",
+                            text = stringResource(R.string.info_label),
                             style = MaterialTheme.typography.titleSmall
                         )
                     }
                     Text(
-                        text = "• URL : https://ollama.com/v1\n• Format : Compatible OpenAI\n• Streaming : SSE",
+                        text = stringResource(R.string.info_content),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.canalweb.ollamaapp.R
 import org.canalweb.ollamaapp.data.ModelDefaults
 import org.canalweb.ollamaapp.data.ThinkingCapabilities
 import org.canalweb.ollamaapp.data.api.OllamaApiProvider
@@ -72,7 +73,7 @@ class ModelSelectionViewModel(application: Application) : AndroidViewModel(appli
             try {
                 val apiKey = settingsDataStore.apiKey.first()
                 if (apiKey.isBlank()) {
-                    _error.value = "Clé API non configurée"
+                    _error.value = getApplication<Application>().getString(R.string.error_no_api_key)
                     _isLoading.value = false
                     return@launch
                 }
@@ -102,10 +103,10 @@ class ModelSelectionViewModel(application: Application) : AndroidViewModel(appli
                             modelDao.insertAll(entities)
                             synced = true
                         } else {
-                            _error.value = "Erreur ${response.code()}"
+                            _error.value = getApplication<Application>().getString(R.string.error_http_code, response.code(), "")
                         }
                     } catch (e: Exception) {
-                        _error.value = e.message ?: "Erreur inconnue"
+                        _error.value = e.message ?: getApplication<Application>().getString(R.string.error_unknown)
                     } finally {
                         _isLoading.value = false
                     }
@@ -113,7 +114,7 @@ class ModelSelectionViewModel(application: Application) : AndroidViewModel(appli
                     return@collect
                 }
             } catch (e: Exception) {
-                _error.value = e.message ?: "Erreur inconnue"
+                _error.value = e.message ?: getApplication<Application>().getString(R.string.error_unknown)
                 _isLoading.value = false
             }
         }
@@ -124,7 +125,7 @@ class ModelSelectionViewModel(application: Application) : AndroidViewModel(appli
             val model = modelDao.getModelById(modelId)
             val defaultThinking = model?.thinkingLevel ?: ""
             val chat = ChatEntity(
-                title = ChatEntity.DEFAULT_TITLE,
+                title = getApplication<Application>().getString(R.string.default_chat_title),
                 modelId = modelId,
                 contextSize = contextSize,
                 thinkingLevel = defaultThinking

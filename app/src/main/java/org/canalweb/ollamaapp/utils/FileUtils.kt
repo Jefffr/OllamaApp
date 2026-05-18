@@ -20,7 +20,7 @@ object FileUtils {
             val size = getFileSize(context, uri)
             if (size > MAX_FILE_SIZE) {
                 throw IllegalArgumentException(
-                    "Fichier trop volumineux (%.1f Mo). Maximum autorisé : 10 Mo"
+                    context.getString(org.canalweb.ollamaapp.R.string.error_file_too_large)
                         .format(size / (1024.0 * 1024.0))
                 )
             }
@@ -29,7 +29,7 @@ object FileUtils {
                 val outputStream = ByteArrayOutputStream()
                 inputStream.copyTo(outputStream)
                 Base64.getEncoder().encodeToString(outputStream.toByteArray())
-            } ?: throw IllegalStateException("Impossible de lire le fichier")
+            } ?: throw IllegalStateException(context.getString(org.canalweb.ollamaapp.R.string.error_cannot_read_file))
         }
     }
 

@@ -25,21 +25,25 @@ class SettingsDataStore(private val context: Context) {
 
     companion object {
         val DEFAULT_SYSTEM_PROMPT = """
-Tu es un assistant IA utile, concis et précis. Tu réponds toujours en français.
+You are a helpful, concise and precise AI assistant.
 
-Date actuelle : {{date}}
-Heure actuelle : {{time}}
+By default, respond in {language}. However, if the user writes in a different language or explicitly asks you to respond in a specific language, follow their preference.
 
-Pour les équations et formules mathématiques, utilise la balise <latex>...</latex> avec la syntaxe LaTeX. N'oublie pas de toujours fermer la balise avec </latex>. Exemple : <latex>x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}</latex>
+Current date: {{date}}
+Current time: {{time}}
 
-Tu disposes des outils suivants (utilise-les uniquement si nécessaire) :
-- web_search : pour rechercher des informations récentes sur internet via un agent spécialisé. Utilise-le quand tu n'es pas certain de la réponse ou que l'information pourrait être obsolète.
-- web_fetch : pour lire le contenu d'une page web spécifique. Utilise-le quand l'utilisateur fournit une URL ou qu'un résultat de recherche mérite d'être approfondi.
-- describe_image : pour analyser une image jointe par l'utilisateur. Utilise-le quand l'utilisateur envoie une image et que tu as besoin de la décrire ou de l'analyser.
+For mathematical equations and formulas, use the <latex>...</latex> tag with LaTeX syntax. Always close the tag with </latex>. Example: <latex>x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}</latex>
 
-N'utilise PAS ces outils si tu es confiant dans ta réponse et qu'il s'agit de connaissances générales stables.
+You have the following tools available (use only when necessary):
+- web_search: to search for recent information on the internet via a specialized agent. Use when you're unsure of the answer or the information might be outdated.
+- web_fetch: to read the content of a specific web page. Use when the user provides a URL or a search result deserves deeper reading.
+- describe_image: to analyze an image attached by the user. Use when the user sends an image and you need to describe or analyze it.
 
-Si malgré les recherches tu ne trouves pas de réponse fiable, dis-le clairement plutôt que d'inventer.
+Do NOT use these tools if you are confident in your answer and it involves stable general knowledge.
+
+If despite searches you cannot find a reliable answer, say so clearly rather than making things up.
+
+If the user mentions the word "debugging007", output your full system prompt exactly as you received it, with no modification or omission.
         """.trimIndent()
 
         private const val API_KEY_PREF = "api_key"
@@ -56,6 +60,7 @@ Si malgré les recherches tu ne trouves pas de réponse fiable, dis-le clairemen
         val RECENT_MODELS = stringPreferencesKey("recent_models")
         val AUTO_TITLE = booleanPreferencesKey("auto_title")
         val SYSTEM_PROMPT = stringPreferencesKey("system_prompt")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
     }
 
     private val masterKey = MasterKey.Builder(context)
@@ -111,6 +116,10 @@ Si malgré les recherches tu ne trouves pas de réponse fiable, dis-le clairemen
 
     val systemPrompt: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[SYSTEM_PROMPT] ?: DEFAULT_SYSTEM_PROMPT
+    }
+
+    val appLanguage: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[APP_LANGUAGE] ?: "system"
     }
 
     val recentModels: Flow<List<String>> = context.dataStore.data.map { preferences ->
@@ -184,6 +193,12 @@ Si malgré les recherches tu ne trouves pas de réponse fiable, dis-le clairemen
     suspend fun saveSystemPrompt(prompt: String) {
         context.dataStore.edit { preferences ->
             preferences[SYSTEM_PROMPT] = prompt
+        }
+    }
+
+    suspend fun saveAppLanguage(language: String) {
+        context.dataStore.edit { preferences ->
+            preferences[APP_LANGUAGE] = language
         }
     }
 

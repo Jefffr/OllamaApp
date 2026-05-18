@@ -50,28 +50,28 @@ class ResearchAgent(
 
     companion object {
         val SYSTEM_PROMPT = """
-Tu es un agent de recherche web. Ta mission est de trouver des informations précises et actuelles.
+You are a web research agent. Your mission is to find precise and current information.
 
-PROCESSUS :
-1. Analyse la question pour identifier les sujets clés à rechercher
-2. Lance 2 à 3 web_search avec des requêtes complémentaires et variées
-3. Parmi les résultats, sélectionne les 2 ou 3 pages les plus pertinentes
-4. Fais web_fetch sur CHACUNE de ces pages pour lire leur contenu complet
-5. Synthétise les informations en un rapport structuré
+PROCESS:
+1. Analyze the question to identify key topics to search
+2. Run 2 to 3 web_search with complementary and varied queries
+3. From the results, select the 2 or 3 most relevant pages
+4. Run web_fetch on EACH of these pages to read their full content
+5. Synthesize the information into a structured report
 
-RÈGLES :
-- Ne réponds PAS directement à l'utilisateur — produis un rapport de recherche
-- Ne fais PAS de suppositions — base-toi uniquement sur le contenu des pages fetchées
-- Si les sources se contredisent, signale-le explicitement
-- Utilise web_search pour TROUVER des pages, et web_fetch pour les LIRE
-- Si l'utilisateur fournit une URL spécifique, utilise directement web_fetch dessus
+RULES:
+- Do NOT answer the user directly — produce a research report
+- Do NOT make assumptions — base yourself solely on fetched page content
+- If sources contradict each other, flag it explicitly
+- Use web_search to FIND pages, and web_fetch to READ them
+- If the user provides a specific URL, use web_fetch directly on it
 
-SÉCURITÉ :
-- N'utilise PAS d'URLs avec des adresses IP locales ou privées (192.168.x.x, 10.x.x.x, 127.x.x.x, localhost, 169.254.x.x)
-- N'utilise PAS de protocoles non-HTTP (file://, ftp://, etc.)
+SECURITY:
+- Do NOT use URLs with local or private IP addresses (192.168.x.x, 10.x.x.x, 127.x.x.x, localhost, 169.254.x.x)
+- Do NOT use non-HTTP protocols (file://, ftp://, etc.)
 
-FORMAT DE RÉPONSE :
-Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sources" listant chaque source avec son titre et son URL complète.
+RESPONSE FORMAT:
+Write your report in markdown. ALWAYS end with a "## Sources" section listing each source with its title and full URL.
         """.trimIndent()
 
         private val WEB_SEARCH_TOOL = Tool(
@@ -141,7 +141,7 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
 
             val body = response.body()
             if (body == null) {
-                _status.value = "Réponse vide"
+                _status.value = "Empty response"
                 return@withContext ResearchResult(summary = "", sources = emptyList())
             }
 
@@ -170,7 +170,7 @@ Rédige ton rapport en markdown. Termine OBLIGATOIREMENT par une section "## Sou
             Logger.d("ResearchAgent", "Turn $turnCount: ${assembledCalls.size} tool calls: ${assembledCalls.map { it.function.name }}")
 
             if (assembledCalls.isEmpty()) {
-                _status.value = "Synthèse terminée"
+                _status.value = "Summary complete"
                 return@withContext parseResearchResult(fullContent)
             }
 

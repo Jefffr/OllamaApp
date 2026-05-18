@@ -15,7 +15,7 @@ class StreamingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ensureNotificationChannel(this)
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Génération en cours…")
+            .setContentTitle(getString(R.string.notification_generating))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .setSilent(true)
@@ -33,9 +33,9 @@ class StreamingService : Service() {
             if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Génération IA",
+                    context.getString(R.string.channel_ai_generation),
                     NotificationManager.IMPORTANCE_LOW
-                ).apply { description = "Affiché pendant la génération d'une réponse IA" }
+                ).apply { description = context.getString(R.string.channel_ai_description) }
                 manager.createNotificationChannel(channel)
             }
         }

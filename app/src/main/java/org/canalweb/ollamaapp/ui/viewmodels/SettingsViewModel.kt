@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.canalweb.ollamaapp.R
 import org.canalweb.ollamaapp.data.api.OllamaApiProvider
 import org.canalweb.ollamaapp.data.api.RetryUtil
 import org.canalweb.ollamaapp.data.store.SettingsDataStore
@@ -49,6 +51,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _themeMode = MutableStateFlow("system")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
+    private val _appLanguage = MutableStateFlow("system")
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
     init {
         viewModelScope.launch {
             settingsDataStore.apiKey.collect { key ->
@@ -89,6 +94,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsDataStore.themeMode.collect { mode ->
                 _themeMode.value = mode
+            }
+        }
+        viewModelScope.launch {
+            settingsDataStore.appLanguage.collect { lang ->
+                _appLanguage.value = lang
             }
         }
     }
@@ -140,7 +150,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             try {
                 val key = _apiKey.value
                 if (key.isBlank()) {
-                    _testResult.value = Result.failure(Exception("Clé API vide"))
+                    _testResult.value = Result.failure(Exception(getApplication<Application>().getString(R.string.error_empty_key)))
                     return@launch
                 }
 
@@ -152,10 +162,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     val models = response.body()
                     val count = models?.data?.size ?: 0
                     _availableModels.value = models?.data?.map { it.id } ?: emptyList()
-                    _testResult.value = Result.success("$count modèles disponibles")
+                    _testResult.value = Result.success(getApplication<Application>().getString(R.string.models_available, count))
                 } else {
                     _testResult.value = Result.failure(
-                        Exception("Erreur ${response.code()}: ${response.errorBody()?.string()}")
+                        Exception(getApplication<Application>().getString(R.string.error_http_code, response.code(), response.errorBody()?.string() ?: ""))
                     )
                 }
             } catch (e: Exception) {
@@ -187,6 +197,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateThemeMode(mode: String) {
         viewModelScope.launch {
             settingsDataStore.saveThemeMode(mode)
+        }
+    }
+
+    fun updateAppLanguage(language: String) {
+        runBlocking {
+            settingsDataStore.saveAppLanguage(language)
         }
     }
 

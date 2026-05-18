@@ -16,9 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.canalweb.ollamaapp.R
 import org.canalweb.ollamaapp.data.ModelDefaults
 import org.canalweb.ollamaapp.data.database.ModelEntity
 import org.canalweb.ollamaapp.ui.viewmodels.ModelSelectionViewModel
@@ -39,10 +41,10 @@ fun ModelSelectionScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Sélectionner un modèle") },
+                title = { Text(stringResource(R.string.select_model)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -73,7 +75,7 @@ fun ModelSelectionScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Erreur",
+                            stringResource(R.string.error_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -82,7 +84,7 @@ fun ModelSelectionScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Button(onClick = { viewModel.loadModels() }) {
-                            Text("Réessayer")
+                            Text(stringResource(R.string.retry))
                         }
                     }
                 }
@@ -93,11 +95,11 @@ fun ModelSelectionScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            "Aucun modèle disponible",
+                            stringResource(R.string.no_models),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            "Vérifiez votre clé API dans les paramètres",
+                            stringResource(R.string.check_api_key),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -124,7 +126,7 @@ fun ModelSelectionScreen(
                             text = {
                                 Column {
                                     Text(
-                                        text = "Taille du contexte pour cette conversation :",
+                                        text = stringResource(R.string.context_for_conversation),
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -139,7 +141,7 @@ fun ModelSelectionScreen(
                                                     contextSize = input
                                                 }
                                             },
-                                            label = { Text("Tokens") },
+                                            label = { Text(stringResource(R.string.tokens)) },
                                             singleLine = true,
                                             keyboardOptions = KeyboardOptions(
                                                 keyboardType = KeyboardType.Number,
@@ -171,7 +173,7 @@ fun ModelSelectionScreen(
                                                     trailingIcon = {
                                                         if (preset == maxContext) {
                                                             Text(
-                                                                "max",
+                                                                stringResource(R.string.max),
                                                                 style = MaterialTheme.typography.labelSmall,
                                                                 color = MaterialTheme.colorScheme.primary
                                                             )
@@ -191,12 +193,12 @@ fun ModelSelectionScreen(
                                         onChatCreated(chatId)
                                     }
                                 }) {
-                                    Text("Créer")
+                                    Text(stringResource(R.string.create))
                                 }
                             },
                             dismissButton = {
                                 TextButton(onClick = { contextDialogModel = null }) {
-                                    Text("Annuler")
+                                    Text(stringResource(R.string.cancel))
                                 }
                             }
                         )
@@ -209,7 +211,7 @@ fun ModelSelectionScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                        placeholder = { Text("Rechercher un modèle...") },
+                        placeholder = { Text(stringResource(R.string.search_model_hint)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         singleLine = true
                     )
@@ -271,19 +273,19 @@ fun ModelItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "$contextLabel contexte",
+                        text = stringResource(R.string.context_label, contextLabel),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (supportsVision) {
                         Icon(
                             imageVector = Icons.Default.Image,
-                            contentDescription = "Vision",
+                            contentDescription = stringResource(R.string.vision),
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Vision",
+                            text = stringResource(R.string.vision),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )

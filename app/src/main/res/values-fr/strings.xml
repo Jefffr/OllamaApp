@@ -1,0 +1,159 @@
+<resources>
+    <!-- App -->
+    <string name="app_name">Ollama App</string>
+
+    <!-- Welcome -->
+    <string name="welcome">Bienvenue</string>
+    <string name="welcome_subtitle">Sélectionnez une conversation ou créez-en une nouvelle</string>
+    <string name="new_chat">Nouveau</string>
+
+    <!-- Drawer -->
+    <string name="new_conversation">Nouvelle conversation</string>
+    <string name="search_hint">Rechercher…</string>
+    <string name="settings">Paramètres</string>
+    <string name="delete_chat_title">Supprimer la conversation ?</string>
+    <string name="delete_chat_message">Cette action est irréversible.</string>
+    <string name="delete_confirm">Supprimer</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete_content_description">Supprimer</string>
+    <string name="menu">Menu</string>
+
+    <!-- Chat -->
+    <string name="back">Retour</string>
+    <string name="messages_count">%1$d messages</string>
+    <string name="research_agent_status">Agent de recherche…</string>
+    <string name="search_done">Recherche effectuée</string>
+    <string name="compacting">Compactage en cours…</string>
+    <string name="generating_title">Génération du titre…</string>
+    <string name="ai_thinking">L\'IA réfléchit…</string>
+    <string name="ai_writing">L\'IA écrit…</string>
+    <string name="retry_status">Nouvelle tentative %1$d/%2$d dans %3$ds…</string>
+    <string name="preview">Aperçu</string>
+    <string name="file_label">Fichier</string>
+    <string name="remove">Retirer</string>
+    <string name="attach_file">Joindre un fichier</string>
+    <string name="message_placeholder">Écrivez un message…</string>
+    <string name="send">Envoyer</string>
+    <string name="scroll_to_bottom">Aller en bas</string>
+    <string name="delete_chat_dialog_title">Supprimer cette conversation ?</string>
+    <string name="delete_chat_dialog_message">Cette action est irréversible. Tous les messages seront supprimés.</string>
+    <string name="attach_dialog_title">Joindre</string>
+    <string name="camera_label">Appareil photo</string>
+    <string name="gallery">Galerie</string>
+    <string name="files">Fichiers</string>
+    <string name="thinking_label">Thinking</string>
+    <string name="image_sent">Image envoyée</string>
+    <string name="web_search_label">Recherche web</string>
+    <string name="web_fetch_label">Web fetch</string>
+    <string name="image_analysis">Analyse image</string>
+    <string name="vision">Vision</string>
+
+    <!-- Settings -->
+    <string name="error_title">Erreur</string>
+    <string name="retry">Réessayer</string>
+    <string name="api_key">Clé API</string>
+    <string name="api_key_ollama">Clé API Ollama</string>
+    <string name="api_key_placeholder">sk-…</string>
+    <string name="show">Afficher</string>
+    <string name="hide">Masquer</string>
+    <string name="test_connection">Tester la connexion</string>
+    <string name="connection_success">Connexion réussie !</string>
+    <string name="show_thinking">Afficher le thinking</string>
+    <string name="show_thinking_desc">Afficher le contenu de réflexion des modèles</string>
+    <string name="theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="model_management">Gestion des modèles</string>
+    <string name="web_search_section">Recherche web</string>
+    <string name="web_search_section_desc">L\'IA utilisera un agent de recherche pour trouver des informations sur internet avant de répondre.</string>
+    <string name="enable_web_search">Activer la recherche web</string>
+    <string name="enable_web_fetch">Activer le web fetch</string>
+    <string name="title_generation">Génération des titres</string>
+    <string name="title_generation_desc">Génère automatiquement un titre pour chaque nouvelle conversation après le premier échange.</string>
+    <string name="enable_auto_title">Activer la génération automatique</string>
+    <string name="info_label">Informations</string>
+    <string name="info_content">• URL : https://ollama.com/v1\n• Format : Compatible OpenAI\n• Streaming : SSE</string>
+    <string name="language">Langue</string>
+
+    <!-- Model Selection -->
+    <string name="select_model">Sélectionner un modèle</string>
+    <string name="no_models">Aucun modèle disponible</string>
+    <string name="check_api_key">Vérifiez votre clé API dans les paramètres</string>
+    <string name="context_for_conversation">Taille du contexte pour cette conversation :</string>
+    <string name="tokens">Tokens</string>
+    <string name="max">max</string>
+    <string name="create">Créer</string>
+    <string name="search_model_hint">Rechercher un modèle…</string>
+    <string name="context_label">%1$s contexte</string>
+
+    <!-- Model Management -->
+    <string name="manage_models">Gestion des modèles</string>
+    <string name="refresh">Actualiser</string>
+    <string name="research_agent_model">Modèle agent de recherche</string>
+    <string name="research_agent_model_desc">Modèle utilisé pour les recherches web.</string>
+    <string name="same_as_conversation">Même modèle que la conversation</string>
+    <string name="filter_hint">Filtrer…</string>
+    <string name="vision_fallback_model">Fallback modèle de vision</string>
+    <string name="vision_fallback_model_desc">Utilisé quand le modèle principal ne supporte pas les images. L\'image est envoyée à ce modèle pour analyse.</string>
+    <string name="available_models">Modèles disponibles</string>
+    <string name="research_agent_cd">Agent de recherche</string>
+    <string name="vision_model_cd">Modèle de vision</string>
+    <string name="context">Contexte</string>
+    <string name="context_size_k">%1$dK</string>
+    <string name="context_size_m">%1$dM</string>
+
+    <!-- Errors -->
+    <string name="error_no_internet">Pas de connexion Internet</string>
+    <string name="error_unknown">Erreur inconnue</string>
+    <string name="error_http_code">Erreur %1$d : %2$s</string>
+    <string name="error_empty_response">Réponse vide du serveur</string>
+    <string name="error_connection">Erreur de connexion</string>
+    <string name="error_no_api_key">Clé API non configurée</string>
+    <string name="error_empty_key">Clé API vide</string>
+    <string name="error_file_too_large">Fichier trop volumineux (%.1f Mo). Maximum autorisé : 10 Mo</string>
+    <string name="error_cannot_read_file">Impossible de lire le fichier</string>
+
+    <!-- AI Status messages -->
+    <string name="research_in_progress">Recherche en cours…</string>
+    <string name="research_reading_page">Lecture de page…</string>
+    <string name="research_web_search">Recherche web…</string>
+    <string name="research_error_http">Erreur recherche : %1$d</string>
+    <string name="research_empty_response">Réponse vide</string>
+    <string name="research_done">Synthèse terminée</string>
+    <string name="research_no_results">La recherche n\'a donné aucun résultat.</string>
+    <string name="image_not_available">Image non disponible</string>
+    <string name="image_cannot_describe">Impossible de décrire l\'image</string>
+    <string name="image_analysis_error">Erreur lors de l\'analyse de l\'image</string>
+    <string name="agent_search_label">Agent de recherche…</string>
+    <string name="image_analyzing">Analyse de l\'image…</string>
+
+    <!-- Prompts -->
+    <string name="file_attached_hint">[L\'utilisateur a joint un fichier. Voici le contenu extrait :]\n\n---\n%1$s\n---\n\nMessage de l\'utilisateur : %2$s</string>
+    <string name="image_attached_hint">[L\'utilisateur a joint une image : %1$s. Utilise l\'outil describe_image pour l\'analyser avant de répondre.]\n\n%2$s</string>
+    <string name="file_only_hint">[L\'utilisateur a joint un fichier : %1$s.]\n\n%2$s</string>
+    <string name="vision_system_prompt">Tu es un assistant de vision. Décris précisément le contenu de l\'image fournie. Réponds de manière concise mais détaillée.</string>
+    <string name="compaction_system_prompt">Tu résumes des conversations. Utilise un style homme des cavernes : pas d\'articles, verbes à l\'infinitif, uniquement les mots essentiels. Sois ultra concis.</string>
+    <string name="compaction_user_prefix">Résume conversation, style caverne :\n</string>
+    <string name="compaction_bullet1">- Décisions prises\n</string>
+    <string name="compaction_bullet2">- Infos factuelles : noms, chiffres, code\n</string>
+    <string name="compaction_bullet3">- Questions en suspens\n</string>
+    <string name="compaction_style_hint">Style télégraphique. Pas répondre questions. Décrire seulement ce qui est dit.\n\n</string>
+    <string name="compacted_summary_prefix">[Résumé de la conversation précédente]\n%1$s</string>
+    <string name="blocked_replacement">[BLOQUÉ]</string>
+    <string name="default_chat_title">Nouvelle conversation</string>
+
+    <!-- Title generation -->
+    <string name="title_gen_system">Tu es un générateur de titres. Résume une conversation en 5 mots maximum. Réponds UNIQUEMENT avec ces 5 mots. N\'ajoute AUCUN autre texte, AUCUNE explication, AUCUNE phrase. Juste 5 mots maximum.</string>
+    <string name="title_gen_question">Question : %1$s</string>
+    <string name="title_gen_answer">Réponse : %1$s</string>
+    <string name="title_gen_prompt">Titre (5 mots max) :</string>
+
+    <!-- Streaming notification -->
+    <string name="notification_generating">Génération en cours…</string>
+    <string name="channel_ai_generation">Génération IA</string>
+    <string name="channel_ai_description">Affiché pendant la génération d\'une réponse IA</string>
+
+    <!-- Settings model count -->
+    <string name="models_available">%1$d modèles disponibles</string>
+</resources>

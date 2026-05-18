@@ -52,6 +52,8 @@ import org.canalweb.ollamaapp.utils.FileUtils
 import org.canalweb.ollamaapp.utils.HtmlRenderer
 import org.canalweb.ollamaapp.ui.viewmodels.ChatViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.res.stringResource
+import org.canalweb.ollamaapp.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -202,7 +204,7 @@ fun ChatScreen(
                     Column {
                         Text(chatTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            "${messages.size} messages",
+                            stringResource(R.string.messages_count, messages.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -210,14 +212,14 @@ fun ChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Menu, contentDescription = "Menu")
+                        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.menu))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showDeleteDialog = true }) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Supprimer",
+                            contentDescription = stringResource(R.string.delete_content_description),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
@@ -261,7 +263,7 @@ fun ChatScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = agentStatus.ifBlank { "Agent de recherche..." },
+                                        text = agentStatus.ifBlank { stringResource(R.string.agent_search_label) },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -269,7 +271,7 @@ fun ChatScreen(
                             }
                             if (!isResearching && agentToolCalls.isNotEmpty()) {
                                 Text(
-                                    text = "Recherche effectuée",
+                                    text = stringResource(R.string.search_done),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 4.dp)
@@ -315,7 +317,7 @@ fun ChatScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Compactage en cours...",
+                                text = stringResource(R.string.compacting),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -337,7 +339,7 @@ fun ChatScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Génération du titre...",
+                                text = stringResource(R.string.generating_title),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -369,14 +371,14 @@ fun ChatScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = if (streamingThinking.isNotEmpty()) "L'IA réfléchit..." else "L'IA écrit...",
+                                    text = if (streamingThinking.isNotEmpty()) stringResource(R.string.ai_thinking) else stringResource(R.string.ai_writing),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 val rs = retryStatus
                                 if (rs != null) {
                                     Text(
-                                        text = "Nouvelle tentative ${rs.attempt}/${rs.maxRetries} dans ${rs.delayRemainingMs / 1000}s...",
+                                        text = stringResource(R.string.retry_status, rs.attempt, rs.maxRetries, rs.delayRemainingMs / 1000),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -409,7 +411,7 @@ fun ChatScreen(
                                         .data(uri)
                                         .crossfade(true)
                                         .build(),
-                                    contentDescription = "Aperçu",
+                                    contentDescription = stringResource(R.string.preview),
                                     modifier = Modifier.size(72.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -422,7 +424,7 @@ fun ChatScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    selectedFileName ?: "Fichier",
+                                    selectedFileName ?: stringResource(R.string.file_label),
                                     style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -430,7 +432,7 @@ fun ChatScreen(
                                 )
                             }
                             TextButton(onClick = { selectedFileUri = null }) {
-                                Text("Retirer")
+                                Text(stringResource(R.string.remove))
                             }
                         }
                     }
@@ -440,13 +442,13 @@ fun ChatScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { showAttachmentDialog = true }) {
-                            Icon(Icons.Default.AttachFile, contentDescription = "Joindre un fichier")
+                            Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.attach_file))
                         }
 
                         OutlinedTextField(
                             value = messageText,
                             onValueChange = { messageText = it },
-                            placeholder = { Text("Écrivez un message...") },
+                            placeholder = { Text(stringResource(R.string.message_placeholder)) },
                             modifier = Modifier.weight(1f),
                             maxLines = 4,
                             shape = RoundedCornerShape(24.dp)
@@ -466,7 +468,7 @@ fun ChatScreen(
                             if (isLoading) {
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
                             } else {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Envoyer")
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
                             }
                         }
                     }
@@ -530,7 +532,7 @@ fun ChatScreen(
             ) {
                 Icon(
                     Icons.Filled.KeyboardDoubleArrowDown,
-                    contentDescription = "Aller en bas",
+                    contentDescription = stringResource(R.string.scroll_to_bottom),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -539,8 +541,8 @@ fun ChatScreen(
         if (showDeleteDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
-                title = { Text("Supprimer cette conversation ?") },
-                text = { Text("Cette action est irréversible. Tous les messages seront supprimés.") },
+                title = { Text(stringResource(R.string.delete_chat_dialog_title)) },
+                text = { Text(stringResource(R.string.delete_chat_dialog_message)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -550,12 +552,12 @@ fun ChatScreen(
                             onNavigateBack()
                         }
                     ) {
-                        Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.delete_confirm), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDeleteDialog = false }) {
-                        Text("Annuler")
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             )
@@ -564,7 +566,7 @@ fun ChatScreen(
         if (showAttachmentDialog) {
             AlertDialog(
                 onDismissRequest = { showAttachmentDialog = false },
-                title = { Text("Joindre") },
+                title = { Text(stringResource(R.string.attach_dialog_title)) },
                 text = {
                     Column {
                         TextButton(
@@ -575,7 +577,7 @@ fun ChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Appareil photo")
+                                Text(stringResource(R.string.camera_label))
                             }
                         }
                         TextButton(
@@ -586,7 +588,7 @@ fun ChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Galerie")
+                                Text(stringResource(R.string.gallery))
                             }
                         }
                         TextButton(
@@ -597,7 +599,7 @@ fun ChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Fichiers")
+                                Text(stringResource(R.string.files))
                             }
                         }
                     }
@@ -605,7 +607,7 @@ fun ChatScreen(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showAttachmentDialog = false }) {
-                        Text("Annuler")
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             )
@@ -680,7 +682,7 @@ fun StreamingBubble(content: String, thinking: String) {
                     ) {
                         Column(modifier = Modifier.padding(8.dp)) {
                             Text(
-                                text = "Thinking",
+                                text = stringResource(R.string.thinking_label),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -743,7 +745,7 @@ fun MessageBubble(message: MessageEntity) {
                                     .data(uri)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "Image envoyée",
+                                contentDescription = stringResource(R.string.image_sent),
                                 modifier = Modifier
                                     .widthIn(max = 250.dp)
                                     .heightIn(max = 250.dp)
@@ -757,7 +759,7 @@ fun MessageBubble(message: MessageEntity) {
                                 Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(message.fileName ?: uri.lastPathSegment ?: "Fichier")
+                                    Text(message.fileName ?: uri.lastPathSegment ?: stringResource(R.string.file_label))
                                 }
                             }
                         }
@@ -783,7 +785,7 @@ fun MessageBubble(message: MessageEntity) {
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
                                     Text(
-                                        text = "Thinking",
+                                        text = stringResource(R.string.thinking_label),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer
                                     )
@@ -847,8 +849,8 @@ fun ToolCallSummaryCard(message: MessageEntity) {
                     Column {
                         Text(
                             text = when (tc.function.name) {
-                                "web_search" -> "Recherche web"
-                                "web_fetch" -> "Web fetch"
+                                "web_search" -> stringResource(R.string.web_search_label)
+                                "web_fetch" -> stringResource(R.string.web_fetch_label)
                                 else -> tc.function.name
                             },
                             style = MaterialTheme.typography.labelSmall,
@@ -969,7 +971,7 @@ fun VisionAnalysisCard(state: org.canalweb.ollamaapp.ui.viewmodels.VisionToolSta
                         .data(Uri.parse(state.imageUri))
                         .crossfade(true)
                         .build(),
-                    contentDescription = "Aperçu",
+                    contentDescription = stringResource(R.string.preview),
                     modifier = Modifier
                         .size(64.dp)
                         .padding(end = 8.dp),
@@ -978,7 +980,7 @@ fun VisionAnalysisCard(state: org.canalweb.ollamaapp.ui.viewmodels.VisionToolSta
             }
             Column {
                 Text(
-                    text = "Analyse image",
+                    text = stringResource(R.string.image_analysis),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )

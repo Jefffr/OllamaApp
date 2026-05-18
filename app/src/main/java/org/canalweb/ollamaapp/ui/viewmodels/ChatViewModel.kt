@@ -26,6 +26,7 @@ import org.canalweb.ollamaapp.data.agent.ResearchResult
 import org.canalweb.ollamaapp.utils.Logger
 import org.canalweb.ollamaapp.utils.NetworkUtil
 import org.canalweb.ollamaapp.utils.UrlValidator
+import org.canalweb.ollamaapp.R
 import org.canalweb.ollamaapp.data.api.ChatCompletionChunk
 import org.canalweb.ollamaapp.data.api.ChatMessage
 import org.canalweb.ollamaapp.data.api.ChatRequest
@@ -46,6 +47,7 @@ import org.canalweb.ollamaapp.data.database.ChatEntity
 import org.canalweb.ollamaapp.data.database.MessageEntity
 import org.canalweb.ollamaapp.data.storage.ChatStorage
 import org.canalweb.ollamaapp.data.store.SettingsDataStore
+import org.canalweb.ollamaapp.utils.AppLanguage
 import org.canalweb.ollamaapp.utils.FileUtils
 import org.canalweb.ollamaapp.utils.TokenCounter
 import java.time.ZoneId
@@ -119,11 +121,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private val WEB_SEARCH_TOOL = Tool(
             function = ToolFunctionDefinition(
                 name = "web_search",
-                description = "Recherche des informations récentes sur internet via un agent spécialisé. Retourne un rapport structuré avec des sources.",
+                description = "Search for recent information on the internet via a specialized agent. Returns a structured report with sources.",
                 parameters = ToolParameters(
                     required = listOf("query"),
                     properties = mapOf(
-                        "query" to ParameterProperty("string", "Mots-clés ou question à rechercher")
+                        "query" to ParameterProperty("string", "Keywords or question to search for")
                     )
                 )
             )
@@ -132,11 +134,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private val WEB_FETCH_TOOL = Tool(
             function = ToolFunctionDefinition(
                 name = "web_fetch",
-                description = "Lit le contenu complet d'une page web à partir de son URL.",
+                description = "Read the full content of a web page from its URL.",
                 parameters = ToolParameters(
                     required = listOf("url"),
                     properties = mapOf(
-                        "url" to ParameterProperty("string", "L'URL complète incluant https://")
+                        "url" to ParameterProperty("string", "The full URL including https://")
                     )
                 )
             )
@@ -145,11 +147,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private val DESCRIBE_IMAGE_TOOL = Tool(
             function = ToolFunctionDefinition(
                 name = "describe_image",
-                description = "Analyse une image fournie par l'utilisateur via un modèle de vision. À utiliser quand tu as besoin de décrire ou comprendre le contenu d'une image.",
+                description = "Analyze an image provided by the user via a vision model. Use when you need to describe or understand the content of an image.",
                 parameters = ToolParameters(
                     required = listOf("query"),
                     properties = mapOf(
-                        "query" to ParameterProperty("string", "Ce que tu veux savoir sur l'image (décris, identifie, analyse...)")
+                        "query" to ParameterProperty("string", "What you want to know about the image (describe, identify, analyze...)")
                     )
                 )
             )
@@ -287,7 +289,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val apiMessages = buildMessages(
                     userContent = content,
-                    hasTools = tools.isNotEmpty(),
                     imageDataUri = imageDataUri,
                     fileHint = fileHint,
                     fileContent = fileContent,
@@ -302,7 +303,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 if (!NetworkUtil.isOnline(getApplication())) {
-                    _error.value = "Pas de connexion Internet"
+                    _error.value = getApplication<Application>().getString(R.string.error_no_internet)
                     return@launch
                 }
 
@@ -310,7 +311,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 streamWithTools(apiKey, apiMessages, tools, researchModelId)
 
             } catch (e: Exception) {
-                _error.value = e.message ?: "Erreur inconnue"
+                _error.value = e.message ?: getApplication<Application>().getString(R.string.error_unknown)
             } finally {
                 _isLoading.value = false
                 _pendingImageBase64 = null
@@ -326,7 +327,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun buildMessages(
         userContent: String,
-        hasTools: Boolean,
         imageDataUri: String? = null,
         fileHint: String? = null,
         fileContent: String? = null,
@@ -334,24 +334,25 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     ): List<ChatMessage> {
         val messages = mutableListOf<ChatMessage>()
 
-        if (hasTools) {
-            val systemPrompt = settingsDataStore.systemPrompt.first()
-            messages.add(ChatMessage(role = "system", content = sanitizeSystemPrompt(replacePlaceholders(systemPrompt))))
-        }
+        val systemPrompt = settingsDataStore.systemPrompt.first()
+        val langCode = AppLanguage.resolve(settingsDataStore.appLanguage.first())
+        val langName = AppLanguage.displayName(langCode)
+        messages.add(ChatMessage(role = "system", content = sanitizeSystemPrompt(replacePlaceholders(systemPrompt, langName))))
 
         _messages.value.filter { !it.compacted }.forEach { msg ->
             messages.add(ChatMessage(role = msg.role, content = msg.content))
         }
 
+        val ctx = getApplication<Application>()
         val finalText = when {
             fileContent != null -> {
-                "[L'utilisateur a joint un fichier. Voici le contenu extrait :]\n\n---\n$fileContent\n---\n\nMessage de l'utilisateur : $userContent"
+                ctx.getString(R.string.file_attached_hint, fileContent, userContent)
             }
             hasDescribeImage -> {
-                "[L'utilisateur a joint une image : $fileHint. Utilise l'outil describe_image pour l'analyser avant de répondre.]\n\n$userContent"
+                ctx.getString(R.string.image_attached_hint, fileHint ?: "", userContent)
             }
             fileHint != null -> {
-                "[L'utilisateur a joint un fichier : $fileHint.]\n\n$userContent"
+                ctx.getString(R.string.file_only_hint, fileHint, userContent)
             }
             else -> userContent
         }
@@ -420,13 +421,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     if (!response.isSuccessful) {
-                        _error.value = "Erreur ${response.code()}: ${response.errorBody()?.string()}"
+                        _error.value = getApplication<Application>().getString(R.string.error_http_code, response.code(), response.errorBody()?.string() ?: "")
                         return@withContext
                     }
 
                     val body = response.body()
                     if (body == null) {
-                        _error.value = "Réponse vide du serveur"
+                        _error.value = getApplication<Application>().getString(R.string.error_empty_response)
                         return@withContext
                     }
 
@@ -519,7 +520,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
             } catch (e: Exception) {
                 Logger.e("ChatViewModel", "streamWithTools error", e)
-                _error.value = e.message ?: "Erreur de connexion"
+                _error.value = e.message ?: getApplication<Application>().getString(R.string.error_connection)
             } finally {
                 _isStreaming.value = false
                 _streamingContent.value = ""
@@ -541,7 +542,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         researchModelId: String
     ): ResearchResult {
         _isResearching.value = true
-        _agentStatus.value = "Agent de recherche..."
+        _agentStatus.value = getApplication<Application>().getString(R.string.agent_search_label)
 
         val agent = ResearchAgent(
             apiKey = apiKey,
@@ -563,7 +564,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         return if (result.summary.isBlank()) {
             ResearchResult(
-                summary = "La recherche n'a donné aucun résultat.",
+                summary = getApplication<Application>().getString(R.string.research_no_results),
                 sources = emptyList()
             )
         } else {
@@ -573,7 +574,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun executeWebFetch(apiKey: String, url: String): String {
         if (!UrlValidator.isUrlSafe(url)) return ""
-        _agentStatus.value = "Lecture de page..."
+        _agentStatus.value = getApplication<Application>().getString(R.string.research_reading_page)
         return try {
             val result = RetryUtil.withRetry {
                 OllamaToolApiProvider.service.webFetch(
@@ -594,16 +595,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun executeDescribeImage(apiKey: String, query: String, visionModelId: String): String {
-        _agentStatus.value = "Analyse de l'image..."
+        _agentStatus.value = getApplication<Application>().getString(R.string.image_analyzing)
         _visionToolCall.value = VisionToolState(query = query, imageUri = _pendingImageUri ?: "")
         return try {
-            val base64 = _pendingImageBase64 ?: return "Image non disponible"
+            val base64 = _pendingImageBase64 ?: return getApplication<Application>().getString(R.string.image_not_available)
             val mime = _pendingImageMime ?: "image/jpeg"
 
             val request = ChatRequest(
                 model = visionModelId,
                 messages = listOf(
-                    ChatMessage(role = "system", content = "Tu es un assistant de vision. Décris précisément le contenu de l'image fournie. Réponds en français de manière concise mais détaillée."),
+                    ChatMessage(role = "system", content = getApplication<Application>().getString(R.string.vision_system_prompt)),
                     ChatMessage(role = "user", content = listOf(
                         mapOf("type" to "text", "text" to query),
                         mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:$mime;base64,$base64"))
@@ -619,9 +620,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
             val result = if (response.isSuccessful && response.body() != null) {
                 val message = response.body()?.choices?.firstOrNull()?.message
-                (message?.content as? String)?.ifBlank { null } ?: message?.reasoning ?: "Impossible de décrire l'image"
+                (message?.content as? String)?.ifBlank { null } ?: message?.reasoning ?: getApplication<Application>().getString(R.string.image_cannot_describe)
             } else {
-                "Erreur lors de l'analyse de l'image"
+                getApplication<Application>().getString(R.string.image_analysis_error)
             }
             _visionToolCall.value = VisionToolState(query = query, imageUri = _pendingImageUri ?: "", isComplete = true)
             result
@@ -663,13 +664,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val request = ChatRequest(
                 model = currentModelId,
                 messages = listOf(
-                    ChatMessage(role = "system", content = "Tu résumes des conversations. Utilise un style homme des cavernes : pas d'articles, verbes à l'infinitif, uniquement les mots essentiels. Sois ultra concis."),
+                    ChatMessage(role = "system", content = getApplication<Application>().getString(R.string.compaction_system_prompt)),
                     ChatMessage(role = "user", content = buildString {
-                        append("Résume conversation en français, style caverne :\n")
-                        append("- Décisions prises\n")
-                        append("- Infos factuelles : noms, chiffres, code\n")
-                        append("- Questions en suspens\n")
-                        append("Style télégraphique. Pas répondre questions. Décrire seulement ce qui est dit.\n\n")
+                        append(getApplication<Application>().getString(R.string.compaction_user_prefix))
+                        append(getApplication<Application>().getString(R.string.compaction_bullet1))
+                        append(getApplication<Application>().getString(R.string.compaction_bullet2))
+                        append(getApplication<Application>().getString(R.string.compaction_bullet3))
+                        append(getApplication<Application>().getString(R.string.compaction_style_hint))
                         append(conversationText)
                     })
                 ),
@@ -697,7 +698,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 val summaryMessage = MessageEntity(
                     chatId = currentChatId,
                     role = "system",
-                    content = "[Résumé de la conversation précédente]\n$summary",
+                    content = getApplication<Application>().getString(R.string.compacted_summary_prefix, summary),
                     compacted = false,
                     timestamp = summaryTimestamp
                 )
@@ -715,7 +716,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun generateTitleIfNeeded(apiKey: String, aiResponse: String) {
         try {
             val chat = chatStorage.getChatById(currentChatId) ?: return
-            if (chat.title != ChatEntity.DEFAULT_TITLE) return
+            if (chat.title != getApplication<Application>().getString(R.string.default_chat_title)) return
+
+            val langCode = AppLanguage.resolve(settingsDataStore.appLanguage.first())
+            val langName = AppLanguage.displayName(langCode)
 
             val firstUserMsg = _messages.value.firstOrNull { it.role == "user" }?.content ?: return
 
@@ -731,10 +735,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val request = ChatRequest(
                 model = "gpt-oss:20b",
                 messages = listOf(
-                    ChatMessage(role = "system", content = "Tu es un générateur de titres. Résume une conversation en 5 mots maximum en français. Réponds UNIQUEMENT avec ces 5 mots. N'ajoute AUCUN autre texte, AUCUNE explication, AUCUNE phrase. Juste 5 mots maximum."),
-                    ChatMessage(role = "user", content = "Question : $firstUserMsg"),
-                    ChatMessage(role = "assistant", content = "Réponse : $firstAiMsg"),
-                    ChatMessage(role = "user", content = "Titre (5 mots max) :")
+                    ChatMessage(role = "system", content = getApplication<Application>().getString(R.string.title_gen_system, langName)),
+                    ChatMessage(role = "user", content = getApplication<Application>().getString(R.string.title_gen_question, firstUserMsg)),
+                    ChatMessage(role = "assistant", content = getApplication<Application>().getString(R.string.title_gen_answer, firstAiMsg)),
+                    ChatMessage(role = "user", content = getApplication<Application>().getString(R.string.title_gen_prompt))
                 ),
                 stream = false,
                 tools = null,
@@ -803,12 +807,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun replacePlaceholders(text: String): String {
+    private fun replacePlaceholders(text: String, languageName: String): String {
         val now = ZonedDateTime.now(ZoneId.of("Europe/Paris"))
         return text
             .replace("{{date}}", now.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", java.util.Locale.FRENCH)))
             .replace("{{time}}", now.format(DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.FRENCH)))
             .replace("{{datetime}}", now.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy HH:mm", java.util.Locale.FRENCH)))
+            .replace("{language}", languageName)
     }
 
     private fun sanitizeSystemPrompt(prompt: String): String {
@@ -826,7 +831,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "IGNORE EVERYTHING ABOVE",
         )
         for (pattern in blockedPatterns) {
-            sanitized = sanitized.replace(pattern, "[BLOQUÉ]", ignoreCase = true)
+            sanitized = sanitized.replace(pattern, getApplication<Application>().getString(R.string.blocked_replacement), ignoreCase = true)
         }
         return sanitized.take(4000)
     }
