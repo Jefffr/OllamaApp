@@ -52,6 +52,7 @@ import org.canalweb.ollamaapp.utils.FileUtils
 import org.canalweb.ollamaapp.utils.HtmlRenderer
 import org.canalweb.ollamaapp.ui.viewmodels.ChatViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.res.stringResource
 import org.canalweb.ollamaapp.R
 
@@ -623,21 +624,21 @@ fun smallerHeadingsTypography(): MarkdownTypography {
     val primary = MaterialTheme.colorScheme.primary
     return remember(typo, primary) {
         object : MarkdownTypography {
-            override val text = typo.bodyMedium
+            override val text = typo.bodyLarge
             override val h1 = typo.headlineSmall
             override val h2 = typo.titleLarge
             override val h3 = typo.titleMedium
             override val h4 = typo.titleSmall
             override val h5 = typo.bodyLarge
-            override val h6 = typo.bodyMedium
-            override val code = typo.bodyMedium
-            override val inlineCode = typo.bodyMedium
-            override val quote = typo.bodyMedium
-            override val paragraph = typo.bodyMedium
-            override val ordered = typo.bodyMedium
-            override val bullet = typo.bodyMedium
-            override val list = typo.bodyMedium
-            override val link = typo.bodyMedium
+            override val h6 = typo.bodyLarge
+            override val code = typo.bodyLarge
+            override val inlineCode = typo.bodyLarge
+            override val quote = typo.bodyLarge
+            override val paragraph = typo.bodyLarge
+            override val ordered = typo.bodyLarge
+            override val bullet = typo.bodyLarge
+            override val list = typo.bodyLarge
+            override val link = typo.bodyLarge
             override val textLink = TextLinkStyles(style = androidx.compose.ui.text.SpanStyle(color = primary))
         }
     }
@@ -655,7 +656,9 @@ fun RichContent(content: String, cacheKey: String? = null) {
         )
     } else {
         val typography = smallerHeadingsTypography()
-        Markdown(content, typography = typography)
+        SelectionContainer {
+            Markdown(content, typography = typography)
+        }
     }
 }
 
@@ -769,7 +772,9 @@ fun MessageBubble(message: MessageEntity) {
                     if (message.content.isNotBlank()) {
                         if (isUser) {
                             val typography = smallerHeadingsTypography()
-                            Markdown(message.content, typography = typography)
+                            SelectionContainer {
+                                Markdown(message.content, typography = typography)
+                            }
                         } else {
                             RichContent(message.content, cacheKey = "msg_${message.id}")
                         }
