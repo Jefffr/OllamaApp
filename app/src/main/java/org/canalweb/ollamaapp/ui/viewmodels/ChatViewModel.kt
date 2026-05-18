@@ -1,7 +1,12 @@
 package org.canalweb.ollamaapp.ui.viewmodels
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.PowerManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
@@ -370,6 +375,24 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         tools: List<Tool>,
         researchModelId: String
     ) {
+        val app = getApplication<Application>()
+
+        val wakeLock = (app.getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OllamaApp:StreamingWakeLock")
+        wakeLock.acquire(15 * 60 * 1000L)
+
+        val wifiLock = (app.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "OllamaApp:StreamingWifiLock")
+        wifiLock.acquire()
+
+        // Foreground service exempts the app from Doze mode network restrictions
+        val serviceIntent = Intent(app, org.canalweb.ollamaapp.StreamingService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            app.startForegroundService(serviceIntent)
+        } else {
+            app.startService(serviceIntent)
+        }
+
         _isStreaming.value = true
         _streamingContent.value = ""
         _streamingThinking.value = ""
@@ -495,6 +518,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
             } catch (e: Exception) {
+                Logger.e("ChatViewModel", "streamWithTools error", e)
                 _error.value = e.message ?: "Erreur de connexion"
             } finally {
                 _isStreaming.value = false
@@ -504,6 +528,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 _visionToolCall.value = null
                 _retryStatus.value = null
                 _isGeneratingTitle.value = false
+                if (wifiLock.isHeld) wifiLock.release()
+                if (wakeLock.isHeld) wakeLock.release()
+                app.stopService(serviceIntent)
             }
         }
     }

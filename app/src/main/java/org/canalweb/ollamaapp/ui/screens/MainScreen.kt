@@ -18,31 +18,32 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import org.canalweb.ollamaapp.navigation.OverlayNavHost
-import org.canalweb.ollamaapp.ui.tabs.DrawerChatState
-import org.canalweb.ollamaapp.ui.tabs.TabViewModelStoreOwner
 
 @Composable
 fun MainScreen() {
-    val chatState = remember { DrawerChatState() }
-    val viewModelStores = remember { mutableMapOf<Long, TabViewModelStoreOwner>() }
-    val overlayNavController = rememberNavController()
-    var isOverlay by remember { mutableStateOf(false) }
-    var overlayStartRoute by remember { mutableStateOf("settings") }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val mainViewModel: MainViewModel = viewModel()
 
+    // Survive rotation via rememberSaveable (stored in Bundle)
+    var activeChatId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var isOverlay by rememberSaveable { mutableStateOf(false) }
+    var overlayStartRoute by rememberSaveable { mutableStateOf("settings") }
+
+    val overlayNavController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
     BackHandler(enabled = !isOverlay) {
-        if (chatState.activeChatId.value != null) {
-            chatState.activeChatId.value = null
-        }
+        if (activeChatId != null) activeChatId = null
     }
 
     ModalNavigationDrawer(
@@ -51,10 +52,10 @@ fun MainScreen() {
         drawerContent = {
             ModalDrawerSheet {
                 DrawerContent(
-                    activeChatId = chatState.activeChatId.value,
-                    streamingChatIds = chatState.streamingChatIds,
+                    activeChatId = activeChatId,
+                    streamingChatIds = mainViewModel.streamingChatIds,
                     onChatSelected = { chatId, _ ->
-                        chatState.activeChatId.value = chatId
+                        activeChatId = chatId
                         scope.launch { drawerState.close() }
                     },
                     onNewChat = {
@@ -68,11 +69,8 @@ fun MainScreen() {
                         scope.launch { drawerState.close() }
                     },
                     onChatDeleted = { chatId ->
-                        viewModelStores.remove(chatId)?.clear()
-                        chatState.setChatStreaming(chatId, false)
-                        if (chatState.activeChatId.value == chatId) {
-                            chatState.activeChatId.value = null
-                        }
+                        mainViewModel.removeStore(chatId)
+                        if (activeChatId == chatId) activeChatId = null
                     }
                 )
             }
@@ -92,12 +90,12 @@ fun MainScreen() {
                         startRoute = overlayStartRoute,
                         onDismiss = { isOverlay = false },
                         onChatCreated = { chatId ->
-                            chatState.activeChatId.value = chatId
+                            activeChatId = chatId
                             isOverlay = false
                         }
                     )
                 } else {
-                    val activeId = chatState.activeChatId.value
+                    val activeId = activeChatId
                     if (activeId == null) {
                         WelcomeScreen(
                             onOpenDrawer = {
@@ -110,11 +108,7 @@ fun MainScreen() {
                         )
                     } else {
                         key(activeId) {
-                            var store = viewModelStores[activeId]
-                            if (store == null) {
-                                store = TabViewModelStoreOwner()
-                                viewModelStores[activeId] = store
-                            }
+                            val store = mainViewModel.getOrCreateStore(activeId)
                             CompositionLocalProvider(
                                 LocalViewModelStoreOwner provides store
                             ) {
@@ -124,13 +118,12 @@ fun MainScreen() {
                                         scope.launch { drawerState.open() }
                                     },
                                     onStreamingChanged = { streaming ->
-                                        chatState.setChatStreaming(activeId, streaming)
+                                        mainViewModel.setChatStreaming(activeId, streaming)
                                     },
                                     onTitleChanged = { _ -> },
                                     onDeleteChat = {
-                                        viewModelStores.remove(activeId)?.clear()
-                                        chatState.setChatStreaming(activeId, false)
-                                        chatState.activeChatId.value = null
+                                        mainViewModel.removeStore(activeId)
+                                        activeChatId = null
                                     }
                                 )
                             }
