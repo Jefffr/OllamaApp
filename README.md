@@ -153,6 +153,10 @@ app/src/main/java/org/canalweb/ollamaapp/
 
 The app auto-detects available models via the Ollama API. Context sizes and capabilities (vision, thinking) are pre-configured for 25+ models including deepseek-v4, kimi-k2, gemma4, qwen3, glm, minimax, ministral, nemotron, gemini, and gpt-oss.
 
+## Acknowledgments
+
+This app was developed with significant assistance from **DeepSeek-v4-pro**, an AI coding assistant that contributed to architecture decisions, code generation, debugging, and optimization throughout the project.
+
 ## License
 
 MIT
